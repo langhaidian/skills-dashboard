@@ -4,6 +4,7 @@ import "./globals.css";
 import { Agentation } from "agentation";
 import { ThemeProvider } from "../components/ThemeProvider";
 import { LocaleProvider } from "../components/LocaleProvider";
+import { CloudSyncProvider } from "../components/CloudSyncProvider";
 import { AppShell } from "../components/AppShell";
 
 const inter = Inter({
@@ -36,9 +37,11 @@ export default function RootLayout({
       >
         <ThemeProvider>
           <LocaleProvider>
-            <AppShell>
-              {children}
-            </AppShell>
+            <CloudSyncProvider>
+              <AppShell>
+                {children}
+              </AppShell>
+            </CloudSyncProvider>
           </LocaleProvider>
         </ThemeProvider>
         {process.env.NODE_ENV === "development" && <Agentation />}

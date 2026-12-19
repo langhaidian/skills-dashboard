@@ -8,6 +8,7 @@ import { getCategoryLabel, type TranslationKey } from '../lib/i18n';
 import { ThemeToggleButton } from './ThemeProvider';
 import { LanguageSwitcher, useLocale } from './LocaleProvider';
 import { SyncIndicator } from './SyncIndicator';
+import { SyncAccountMenu } from './SyncAccountMenu';
 
 export interface TopBarProps {
     sidebarCollapsed: boolean;
@@ -184,9 +185,10 @@ export function TopBar({
                 </button>
             </div>
 
-            {/* Right: Sync Status + Language Switcher + Theme Toggle */}
+            {/* Right: Sync Status + Account + Language Switcher + Theme Toggle */}
             <div className="flex items-center justify-end gap-2 shrink-0 flex-1">
                 <SyncIndicator />
+                <SyncAccountMenu />
                 <LanguageSwitcher />
                 <ThemeToggleButton />
             </div>

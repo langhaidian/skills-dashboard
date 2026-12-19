@@ -40,6 +40,7 @@ import {
 import { PageHeader } from './PageHeader';
 import { EmptyState } from './EmptyState';
 import { CopyCommandButton } from './CopyCommandButton';
+import { WorkspaceCloudSyncBar } from './SyncAccountMenu';
 import { useLocale } from './LocaleProvider';
 import { getCategoryLabel, type TranslationKey } from '../lib/i18n';
 
@@ -506,6 +507,9 @@ export function WorkspaceManager() {
                             </button>
                         </div>
                     )}
+
+                    {/* Cloud Sync Status Bar */}
+                    <WorkspaceCloudSyncBar />
 
                     {/* Overview / Summary Strip */}
                     <section
