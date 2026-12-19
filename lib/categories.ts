@@ -170,3 +170,15 @@ export function matchesSkillCategory(
         .toLowerCase();
     return category.keywords.some((kw) => haystack.includes(kw));
 }
+
+export function getMatchingCategories(
+    skill: { name: string; owner?: string; repo?: string; description?: string }
+): SkillCategory[] {
+    const haystack = [skill.name, skill.owner, skill.repo, skill.description]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+    return SKILL_CATEGORIES.filter((category) =>
+        category.keywords.some((kw) => haystack.includes(kw))
+    );
+}
