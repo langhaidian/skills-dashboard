@@ -40,6 +40,7 @@ import {
 import { PageHeader } from './PageHeader';
 import { EmptyState } from './EmptyState';
 import { CopyCommandButton } from './CopyCommandButton';
+import { WorkspaceCloudSyncBar } from './SyncAccountMenu';
 
 type WorkspaceTabKey = 'overview' | 'favorites' | 'custom' | 'stacks';
 
@@ -503,6 +504,9 @@ export function WorkspaceManager() {
                             </button>
                         </div>
                     )}
+
+                    {/* Cloud Sync Status Bar */}
+                    <WorkspaceCloudSyncBar />
 
                     {/* Overview / Summary Strip */}
                     <section

@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from 'next/navigation';
 import { getSkillCategory } from '../lib/categories';
 import { ThemeToggleButton } from './ThemeProvider';
 import { SyncIndicator } from './SyncIndicator';
+import { SyncAccountMenu } from './SyncAccountMenu';
 
 export interface TopBarProps {
     sidebarCollapsed: boolean;
@@ -175,9 +176,10 @@ export function TopBar({
                 </button>
             </div>
 
-            {/* Right: Sync Status + Theme Toggle */}
+            {/* Right: Sync Status + Account + Theme Toggle */}
             <div className="flex items-center justify-end gap-2 shrink-0 flex-1">
                 <SyncIndicator />
+                <SyncAccountMenu />
                 <ThemeToggleButton />
             </div>
         </header>
