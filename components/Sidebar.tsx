@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import { SKILL_CATEGORIES } from '../lib/categories';
+import { getCategoryDescription, getCategoryLabel, type TranslationKey } from '../lib/i18n';
 import { useWorkspace } from '../lib/workspace-store';
+import { useLocale } from './LocaleProvider';
 
 export interface SidebarProps {
     collapsed: boolean;
@@ -16,38 +18,38 @@ export interface SidebarProps {
 
 interface NavItem {
     href: string;
-    label: string;
+    labelKey: TranslationKey;
     icon: string;
     matchPath: string;
     matchParam?: { key: string; value: string };
 }
 
 const EXPLORER_ITEMS: readonly NavItem[] = [
-    { href: '/', label: 'Dashboard', icon: 'dashboard', matchPath: '/' },
-    { href: '/all', label: 'All Skills', icon: 'apps', matchPath: '/all' },
-    { href: '/trending', label: 'Trending (24h)', icon: 'trending_up', matchPath: '/trending' },
-    { href: '/hot', label: 'Hot', icon: 'local_fire_department', matchPath: '/hot' },
+    { href: '/', labelKey: 'nav.dashboard', icon: 'dashboard', matchPath: '/' },
+    { href: '/all', labelKey: 'nav.allSkills', icon: 'apps', matchPath: '/all' },
+    { href: '/trending', labelKey: 'nav.trending', icon: 'trending_up', matchPath: '/trending' },
+    { href: '/hot', labelKey: 'nav.hot', icon: 'local_fire_department', matchPath: '/hot' },
 ];
 
 const WORKSPACE_ITEMS: readonly NavItem[] = [
-    { href: '/workspace', label: 'Overview', icon: 'workspaces', matchPath: '/workspace' },
+    { href: '/workspace', labelKey: 'nav.overview', icon: 'workspaces', matchPath: '/workspace' },
     {
         href: '/workspace?tab=favorites',
-        label: 'Favorites',
+        labelKey: 'nav.favorites',
         icon: 'star_outline',
         matchPath: '/workspace',
         matchParam: { key: 'tab', value: 'favorites' },
     },
     {
         href: '/workspace?tab=custom',
-        label: 'Custom Skills',
+        labelKey: 'nav.customSkills',
         icon: 'code',
         matchPath: '/workspace',
         matchParam: { key: 'tab', value: 'custom' },
     },
     {
         href: '/workspace?tab=stacks',
-        label: 'Skill Stacks',
+        labelKey: 'nav.skillStacks',
         icon: 'layers',
         matchPath: '/workspace',
         matchParam: { key: 'tab', value: 'stacks' },
@@ -66,6 +68,7 @@ function SidebarNavTree({
     const activeCategory = pathname === '/all' ? searchParams.get('category') : null;
     const activeWorkspaceTab = pathname === '/workspace' ? searchParams.get('tab') : null;
     const workspace = useWorkspace();
+    const { locale, t } = useLocale();
 
     const workspaceCounts: Record<string, number> = {
         favorites: Object.keys(workspace.favorites).length,
@@ -99,7 +102,7 @@ function SidebarNavTree({
     };
 
     return (
-        <nav aria-label="Primary IDE Navigation" className="flex-1 overflow-y-auto px-2 py-2 space-y-3">
+        <nav aria-label={t('sidebar.navAriaLabel')} className="flex-1 overflow-y-auto px-2 py-2 space-y-3">
             {/* Section 1: Explorer */}
             <div>
                 {!collapsed && (
@@ -112,19 +115,20 @@ function SidebarNavTree({
                         <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                             {openSections.explorer ? 'expand_more' : 'chevron_right'}
                         </span>
-                        <span>Explorer</span>
+                        <span>{t('sidebar.sectionExplorer')}</span>
                     </button>
                 )}
                 {(collapsed || openSections.explorer) && (
                     <div className="mt-0.5 space-y-0.5">
                         {EXPLORER_ITEMS.map((item) => {
                             const active = isExplorerActive(item);
+                            const label = t(item.labelKey);
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     onClick={onNavigate}
-                                    title={collapsed ? item.label : undefined}
+                                    title={collapsed ? label : undefined}
                                     aria-current={active ? 'page' : undefined}
                                     className={clsx(
                                         'flex items-center rounded-md text-xs font-medium transition-colors border',
@@ -145,7 +149,7 @@ function SidebarNavTree({
                                     >
                                         {item.icon}
                                     </span>
-                                    {!collapsed && <span className="truncate">{item.label}</span>}
+                                    {!collapsed && <span className="truncate">{label}</span>}
                                 </Link>
                             );
                         })}
@@ -166,7 +170,7 @@ function SidebarNavTree({
                             <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                                 {openSections.workspace ? 'expand_more' : 'chevron_right'}
                             </span>
-                            <span>My Workspace</span>
+                            <span>{t('sidebar.sectionWorkspace')}</span>
                         </span>
                     </button>
                 ) : (
@@ -178,12 +182,13 @@ function SidebarNavTree({
                             const active = isWorkspaceActive(item);
                             const countKey = item.matchParam?.value;
                             const count = countKey ? workspaceCounts[countKey] ?? 0 : 0;
+                            const label = t(item.labelKey);
                             return (
                                 <Link
                                     key={item.href}
                                     href={item.href}
                                     onClick={onNavigate}
-                                    title={collapsed ? item.label : undefined}
+                                    title={collapsed ? label : undefined}
                                     aria-current={active ? 'page' : undefined}
                                     className={clsx(
                                         'flex items-center rounded-md text-xs font-medium transition-colors border',
@@ -206,7 +211,7 @@ function SidebarNavTree({
                                     </span>
                                     {!collapsed && (
                                         <>
-                                            <span className="truncate flex-1">{item.label}</span>
+                                            <span className="truncate flex-1">{label}</span>
                                             {count > 0 && (
                                                 <span
                                                     className={clsx(
@@ -240,7 +245,7 @@ function SidebarNavTree({
                         <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                             {openSections.categories ? 'expand_more' : 'chevron_right'}
                         </span>
-                        <span>Categories</span>
+                        <span>{t('sidebar.sectionCategories')}</span>
                     </button>
                 ) : (
                     <div className="my-2 border-t border-border" />
@@ -249,12 +254,14 @@ function SidebarNavTree({
                     <div className="mt-0.5 space-y-0.5">
                         {SKILL_CATEGORIES.map((category) => {
                             const active = activeCategory === category.key;
+                            const label = getCategoryLabel(locale, category.key, category.label);
+                            const description = getCategoryDescription(locale, category.key, category.description);
                             return (
                                 <Link
                                     key={category.key}
                                     href={`/all?category=${category.key}`}
                                     onClick={onNavigate}
-                                    title={collapsed ? category.label : category.description}
+                                    title={collapsed ? label : description}
                                     aria-current={active ? 'page' : undefined}
                                     className={clsx(
                                         'flex items-center rounded-md text-xs font-medium transition-colors border',
@@ -275,7 +282,7 @@ function SidebarNavTree({
                                     >
                                         {category.icon}
                                     </span>
-                                    {!collapsed && <span className="truncate">{category.label}</span>}
+                                    {!collapsed && <span className="truncate">{label}</span>}
                                 </Link>
                             );
                         })}
@@ -308,6 +315,8 @@ export function Sidebar({
     onCloseMobile,
     onToggleCollapse,
 }: SidebarProps) {
+    const { t } = useLocale();
+
     return (
         <>
             {/* Mobile drawer backdrop */}
@@ -320,7 +329,7 @@ export function Sidebar({
             )}
 
             <aside
-                aria-label="Workspace Sidebar"
+                aria-label={t('sidebar.ariaLabel')}
                 className={clsx(
                     'border-r border-border bg-sidebar flex flex-col shrink-0 z-50 transition-[width,transform] duration-200 ease-out',
                     'fixed lg:relative inset-y-0 left-0 h-full',
@@ -349,7 +358,7 @@ export function Sidebar({
                                 SKILLS.SH
                             </div>
                             <div className="mono-num text-[10px] text-text-muted mt-0.5 leading-none">
-                                IDE Explorer
+                                {t('sidebar.subtitle')}
                             </div>
                         </div>
                     </Link>
@@ -359,7 +368,7 @@ export function Sidebar({
                         type="button"
                         onClick={onCloseMobile}
                         className="lg:hidden inline-flex items-center justify-center h-7 w-7 rounded-md text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
-                        aria-label="Close sidebar"
+                        aria-label={t('sidebar.closeSidebar')}
                     >
                         <span className="material-icons-outlined text-[18px]" aria-hidden="true">
                             close
@@ -409,8 +418,8 @@ export function Sidebar({
                             type="button"
                             onClick={onToggleCollapse}
                             className="hidden lg:flex items-center justify-center h-8 w-full rounded-md text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors"
-                            title="Expand sidebar"
-                            aria-label="Expand sidebar"
+                            title={t('sidebar.expandSidebar')}
+                            aria-label={t('sidebar.expandSidebar')}
                         >
                             <span className="material-icons-outlined text-[18px]" aria-hidden="true">
                                 chevron_right

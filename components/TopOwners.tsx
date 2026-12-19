@@ -1,5 +1,7 @@
 'use client';
 
+import { useLocale } from './LocaleProvider';
+
 interface OwnerStat {
     owner: string;
     count: number;
@@ -14,13 +16,14 @@ const BADGE_COLORS = [
 ];
 
 export function TopOwners({ owners }: { owners: OwnerStat[] }) {
+    const { t } = useLocale();
     const top = owners.slice(0, 8);
 
     return (
         <div className="tech-card p-3 rounded-md shrink-0">
             <div className="flex items-center justify-between mb-2">
-                <h3 className="text-xs font-semibold text-text-primary">Top Contributors</h3>
-                <span className="mono-label text-text-muted">OWNERS</span>
+                <h3 className="text-xs font-semibold text-text-primary">{t('topOwners.title')}</h3>
+                <span className="mono-label text-text-muted">{t('topOwners.badge')}</span>
             </div>
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
@@ -51,7 +54,7 @@ export function TopOwners({ owners }: { owners: OwnerStat[] }) {
                                 {item.owner}
                             </div>
                             <div className="text-[10px] mono-num text-text-muted">
-                                {item.count} skills
+                                {t('common.skillsCount', { count: item.count })}
                             </div>
                         </div>
                     </a>

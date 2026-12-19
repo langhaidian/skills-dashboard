@@ -4,6 +4,8 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { getSkillHref, parseSkillSlug } from '../lib/skill-slug';
+import { useLocale } from './LocaleProvider';
+import type { TranslationKey } from '../lib/i18n';
 
 interface Skill {
     id: string;
@@ -11,12 +13,12 @@ interface Skill {
     installs: number;
 }
 
-const CATEGORY_FILTERS = [
-    { key: 'all', label: 'All' },
-    { key: 'ai', label: 'AI', keywords: ['ai', 'agent', 'llm', 'gpt', 'openai', 'anthropic', 'claude', 'model', 'ml', 'whisper', 'copilot', 'chat'] },
-    { key: 'web', label: 'Web', keywords: ['react', 'vue', 'next', 'nuxt', 'svelte', 'css', 'html', 'frontend', 'tailwind', 'web', 'vite'] },
-    { key: 'dev', label: 'DevTools', keywords: ['cli', 'terminal', 'git', 'docker', 'dev', 'build', 'test', 'lint', 'tool', 'deploy'] },
-    { key: 'design', label: 'Design', keywords: ['design', 'ui', 'ux', 'figma', 'style', 'animation', 'theme'] },
+const CATEGORY_FILTERS: { key: string; labelKey: TranslationKey; keywords?: string[] }[] = [
+    { key: 'all', labelKey: 'common.all' },
+    { key: 'ai', labelKey: 'chart.catAi', keywords: ['ai', 'agent', 'llm', 'gpt', 'openai', 'anthropic', 'claude', 'model', 'ml', 'whisper', 'copilot', 'chat'] },
+    { key: 'web', labelKey: 'chart.catWeb', keywords: ['react', 'vue', 'next', 'nuxt', 'svelte', 'css', 'html', 'frontend', 'tailwind', 'web', 'vite'] },
+    { key: 'dev', labelKey: 'chart.catDev', keywords: ['cli', 'terminal', 'git', 'docker', 'dev', 'build', 'test', 'lint', 'tool', 'deploy'] },
+    { key: 'design', labelKey: 'chart.catDesign', keywords: ['design', 'ui', 'ux', 'figma', 'style', 'animation', 'theme'] },
 ];
 
 function matchesCategory(skillId: string, categoryKey: string): boolean {
@@ -32,6 +34,7 @@ function parseSearchSkillId(id: string) {
 }
 
 export function SearchBar() {
+    const { t } = useLocale();
     const [query, setQuery] = useState('');
     const [results, setResults] = useState<Skill[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -132,7 +135,7 @@ export function SearchBar() {
                 onChange={(e) => setQuery(e.target.value)}
                 onFocus={() => query && setIsOpen(true)}
                 onKeyDown={handleKeyDown}
-                placeholder="Search resources..."
+                placeholder={t('searchBar.placeholder')}
                 className="w-full bg-surface border border-border rounded-md py-2 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent transition-all font-mono"
             />
             <div className="absolute right-2 top-2 kbd-chip pointer-events-none">⌘K</div>
@@ -151,7 +154,7 @@ export function SearchBar() {
                                         : 'border-border text-text-secondary hover:border-border-strong hover:text-text-primary'
                                     }`}
                             >
-                                {cat.label}
+                                {t(cat.labelKey)}
                             </button>
                         ))}
                     </div>
@@ -161,7 +164,7 @@ export function SearchBar() {
                         {isLoading ? (
                             <div className="px-4 py-6 text-center text-text-secondary text-sm font-mono">
                                 <span className="material-icons-outlined animate-spin text-sm mr-1 align-middle">refresh</span>
-                                Searching...
+                                {t('searchBar.searching')}
                             </div>
                         ) : filteredResults.length > 0 ? (
                             filteredResults.map((skill, i) => {
@@ -198,8 +201,10 @@ export function SearchBar() {
                             <div className="px-4 py-6 text-center text-text-secondary text-sm font-mono">
                                 <span className="material-icons-outlined text-base mr-1 align-middle">search_off</span>
                                 {activeCategory !== 'all'
-                                    ? `No "${CATEGORY_FILTERS.find(c => c.key === activeCategory)?.label}" skills found`
-                                    : 'No skills found'
+                                    ? t('searchBar.noCategoryResults', {
+                                        category: t(CATEGORY_FILTERS.find(c => c.key === activeCategory)?.labelKey ?? 'common.all'),
+                                    })
+                                    : t('searchBar.noResults')
                                 }
                             </div>
                         )}
@@ -208,8 +213,8 @@ export function SearchBar() {
                     {/* Footer */}
                     {filteredResults.length > 0 && (
                         <div className="px-3 py-1.5 border-t border-border flex items-center justify-between text-[10px] mono-num text-text-muted">
-                            <span>{filteredResults.length} results</span>
-                            <span>↑↓ navigate · ↵ select · esc close</span>
+                            <span>{t('common.resultsCount', { count: filteredResults.length })}</span>
+                            <span>{t('searchBar.hints')}</span>
                         </div>
                     )}
                 </div>

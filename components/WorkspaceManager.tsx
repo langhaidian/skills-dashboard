@@ -41,66 +41,68 @@ import { PageHeader } from './PageHeader';
 import { EmptyState } from './EmptyState';
 import { CopyCommandButton } from './CopyCommandButton';
 import { WorkspaceCloudSyncBar } from './SyncAccountMenu';
+import { useLocale } from './LocaleProvider';
+import { getCategoryLabel, type TranslationKey } from '../lib/i18n';
 
 type WorkspaceTabKey = 'overview' | 'favorites' | 'custom' | 'stacks';
 
 interface TabMeta {
     key: WorkspaceTabKey;
     href: string;
-    label: string;
-    title: string;
+    labelKey: TranslationKey;
+    titleKey: TranslationKey;
     icon: string;
-    description: string;
+    descKey: TranslationKey;
 }
 
 const WORKSPACE_TABS: readonly TabMeta[] = [
     {
         key: 'overview',
         href: '/workspace',
-        label: 'Overview',
-        title: 'My Workspace',
+        labelKey: 'nav.overview',
+        titleKey: 'nav.myWorkspace',
         icon: 'workspaces',
-        description: 'Manage saved favorites, private skills, reusable stacks, and local JSON backups.',
+        descKey: 'workspace.tabOverviewDesc',
     },
     {
         key: 'favorites',
         href: '/workspace?tab=favorites',
-        label: 'Favorites',
-        title: 'Favorites',
+        labelKey: 'nav.favorites',
+        titleKey: 'nav.favorites',
         icon: 'star_outline',
-        description: 'Quick-access bookmarks, install status tracking, and personal skill notes.',
+        descKey: 'workspace.tabFavoritesDesc',
     },
     {
         key: 'custom',
         href: '/workspace?tab=custom',
-        label: 'Custom Skills',
-        title: 'Custom Skills',
+        labelKey: 'nav.customSkills',
+        titleKey: 'nav.customSkills',
         icon: 'code',
-        description: 'Author and manage private, team-specific, or local agent skill entries.',
+        descKey: 'workspace.tabCustomDesc',
     },
     {
         key: 'stacks',
         href: '/workspace?tab=stacks',
-        label: 'Skill Stacks',
-        title: 'Skill Stacks',
+        labelKey: 'nav.skillStacks',
+        titleKey: 'nav.skillStacks',
         icon: 'layers',
-        description: 'Bundle catalog and custom skills into one-click batch CLI install presets.',
+        descKey: 'workspace.tabStacksDesc',
     },
 ];
 
-const STATUS_BADGE: Record<InstallStatus, { label: string; icon: string; cls: string }> = {
+const STATUS_BADGE: Record<InstallStatus, { labelKey: TranslationKey; icon: string; cls: string }> = {
     not_installed: {
-        label: 'Not Installed',
+        labelKey: 'workspacePanel.statusNotInstalled',
         icon: 'radio_button_unchecked',
         cls: 'bg-background border-border text-text-muted',
     },
     installed: {
-        label: 'Installed',
+        labelKey: 'workspacePanel.statusInstalled',
         icon: 'check_circle',
         cls: 'bg-status-emerald-soft border-status-emerald-border text-status-emerald',
     },
     pinned: {
-        label: 'Pinned',
+        labelKey: 'workspacePanel.statusPinned',
         icon: 'push_pin',
         cls: 'bg-accent-soft border-accent/35 text-accent',
     },
@@ -138,9 +140,10 @@ function parseTabKey(raw: string | null): WorkspaceTabKey {
 }
 
 export function WorkspaceManager() {
+    const { locale, t } = useLocale();
     const searchParams = useSearchParams();
     const activeTabKey = parseTabKey(searchParams.get('tab'));
-    const activeTab = WORKSPACE_TABS.find((t) => t.key === activeTabKey) ?? WORKSPACE_TABS[0];
+    const activeTab = WORKSPACE_TABS.find((tab) => tab.key === activeTabKey) ?? WORKSPACE_TABS[0];
 
     const workspace = useWorkspace();
 
@@ -249,7 +252,7 @@ export function WorkspaceManager() {
         anchor.click();
         document.body.removeChild(anchor);
         URL.revokeObjectURL(url);
-        setFeedback({ kind: 'success', message: `Exported workspace backup to ${filename}.` });
+        setFeedback({ kind: 'success', message: t('workspace.feedbackExported', { filename }) });
     };
 
     const handleImportFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
@@ -276,8 +279,8 @@ export function WorkspaceManager() {
             kind: 'success',
             message:
                 importMode === 'replace'
-                    ? 'Workspace replaced from JSON backup.'
-                    : 'Workspace merged with JSON backup.',
+                    ? t('workspace.feedbackReplaced')
+                    : t('workspace.feedbackMerged'),
         });
     };
 
@@ -308,13 +311,13 @@ export function WorkspaceManager() {
         event.preventDefault();
         const name = customForm.name.trim();
         if (!name) {
-            setCustomFormError('Skill name is required.');
+            setCustomFormError(t('workspace.errorNameRequired'));
             return;
         }
 
         const tags = customForm.tagsInput
             .split(',')
-            .map((t) => t.trim())
+            .map((tag) => tag.trim())
             .filter(Boolean);
 
         const payload = {
@@ -330,10 +333,10 @@ export function WorkspaceManager() {
 
         if (customForm.editingId) {
             updateCustomSkill(customForm.editingId, payload);
-            setFeedback({ kind: 'success', message: `Updated custom skill "${name}".` });
+            setFeedback({ kind: 'success', message: t('workspace.feedbackCustomUpdated', { name }) });
         } else {
             createCustomSkill(payload);
-            setFeedback({ kind: 'success', message: `Created custom skill "${name}".` });
+            setFeedback({ kind: 'success', message: t('workspace.feedbackCustomCreated', { name }) });
         }
 
         setCustomFormOpen(false);
@@ -347,7 +350,7 @@ export function WorkspaceManager() {
             setCustomFormOpen(false);
             setCustomForm(EMPTY_CUSTOM_FORM);
         }
-        setFeedback({ kind: 'success', message: `Deleted custom skill "${skill.name}".` });
+        setFeedback({ kind: 'success', message: t('workspace.feedbackCustomDeleted', { name: skill.name }) });
     };
 
     // Handlers: Skill Stacks CRUD
@@ -358,7 +361,7 @@ export function WorkspaceManager() {
         createStack({ name, description: newStackDesc.trim() });
         setNewStackName('');
         setNewStackDesc('');
-        setFeedback({ kind: 'success', message: `Created stack "${name}".` });
+        setFeedback({ kind: 'success', message: t('workspace.feedbackStackCreated', { name }) });
     };
 
     const startEditingStack = (stack: SkillStack) => {
@@ -379,7 +382,7 @@ export function WorkspaceManager() {
         if (!parsed) {
             setManualSlugErrorByStack((prev) => ({
                 ...prev,
-                [stackId]: 'Enter a valid owner/repo/name slug or skills.sh URL.',
+                [stackId]: t('workspace.invalidSlugError'),
             }));
             return;
         }
@@ -393,7 +396,7 @@ export function WorkspaceManager() {
         if (!targetId) return;
         addSkillToStack(targetId, createCatalogStackItem(fav));
         const stackName = workspace.stacks.find((s) => s.id === targetId)?.name ?? 'stack';
-        setFeedback({ kind: 'success', message: `Added "${fav.name}" to ${stackName}.` });
+        setFeedback({ kind: 'success', message: t('workspace.feedbackAddedToStack', { name: fav.name, stack: stackName }) });
     };
 
     const handleAddCustomToSelectedStack = (skill: CustomSkill) => {
@@ -401,7 +404,7 @@ export function WorkspaceManager() {
         if (!targetId) return;
         addSkillToStack(targetId, { kind: 'custom', customSkillId: skill.id });
         const stackName = workspace.stacks.find((s) => s.id === targetId)?.name ?? 'stack';
-        setFeedback({ kind: 'success', message: `Added "${skill.name}" to ${stackName}.` });
+        setFeedback({ kind: 'success', message: t('workspace.feedbackAddedToStack', { name: skill.name, stack: stackName }) });
     };
 
     const activeTabCount =
@@ -416,11 +419,11 @@ export function WorkspaceManager() {
     return (
         <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
             <PageHeader
-                title={activeTab.title}
+                title={t(activeTab.titleKey)}
                 icon={activeTab.icon}
                 iconClassName="text-accent"
-                badge={activeTabCount !== undefined ? activeTabCount : 'Local v1'}
-                description={activeTab.description}
+                badge={activeTabCount !== undefined ? activeTabCount : t('workspace.badgeLocal')}
+                description={t(activeTab.descKey)}
                 actions={
                     <div className="flex flex-wrap items-center gap-1.5">
                         <div className="flex items-center gap-1 mr-1">
@@ -431,13 +434,13 @@ export function WorkspaceManager() {
                                         key={tab.key}
                                         href={tab.href}
                                         className={clsx(
-                                            'px-2.5 py-1 text-xs font-mono rounded-md border transition-colors',
+                                            'px-2.5 py-1 text-xs font-mono rounded-md border transition-colors whitespace-nowrap',
                                             isCurrent
                                                 ? 'bg-accent-soft text-accent border-accent/30'
                                                 : 'bg-surface text-text-secondary border-border hover:text-text-primary hover:bg-surface-hover'
                                         )}
                                     >
-                                        {tab.label}
+                                        {t(tab.labelKey)}
                                     </Link>
                                 );
                             })}
@@ -446,13 +449,13 @@ export function WorkspaceManager() {
                         <button
                             type="button"
                             onClick={handleExportBackup}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-                            title="Export workspace as JSON backup"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
+                            title={t('workspace.exportTitle')}
                         >
                             <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                                 download
                             </span>
-                            <span>Export</span>
+                            <span>{t('workspace.export')}</span>
                         </button>
 
                         <button
@@ -461,13 +464,13 @@ export function WorkspaceManager() {
                                 setImportOpen(true);
                                 setFeedback(null);
                             }}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-                            title="Import workspace from JSON backup"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
+                            title={t('workspace.importTitle')}
                         >
                             <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                                 upload
                             </span>
-                            <span>Import</span>
+                            <span>{t('workspace.import')}</span>
                         </button>
                     </div>
                 }
@@ -495,7 +498,7 @@ export function WorkspaceManager() {
                             <button
                                 type="button"
                                 onClick={() => setFeedback(null)}
-                                aria-label="Dismiss notification"
+                                aria-label={t('workspace.dismissAria')}
                                 className="opacity-80 hover:opacity-100 cursor-pointer"
                             >
                                 <span className="material-icons-outlined text-[15px]" aria-hidden="true">
@@ -510,7 +513,7 @@ export function WorkspaceManager() {
 
                     {/* Overview / Summary Strip */}
                     <section
-                        aria-label="Workspace Summary"
+                        aria-label={t('workspace.summaryAria')}
                         className="grid grid-cols-2 lg:grid-cols-4 gap-3"
                     >
                         <Link
@@ -521,7 +524,7 @@ export function WorkspaceManager() {
                             )}
                         >
                             <div>
-                                <div className="mono-label text-text-muted">Favorites</div>
+                                <div className="mono-label text-text-muted">{t('nav.favorites')}</div>
                                 <div className="text-xl font-bold mono-num text-text-primary mt-1">
                                     {favoritesList.length}
                                 </div>
@@ -539,7 +542,7 @@ export function WorkspaceManager() {
                             )}
                         >
                             <div>
-                                <div className="mono-label text-text-muted">Custom Skills</div>
+                                <div className="mono-label text-text-muted">{t('nav.customSkills')}</div>
                                 <div className="text-xl font-bold mono-num text-text-primary mt-1">
                                     {workspace.customSkills.length}
                                 </div>
@@ -557,7 +560,7 @@ export function WorkspaceManager() {
                             )}
                         >
                             <div>
-                                <div className="mono-label text-text-muted">Skill Stacks</div>
+                                <div className="mono-label text-text-muted">{t('nav.skillStacks')}</div>
                                 <div className="text-xl font-bold mono-num text-text-primary mt-1">
                                     {workspace.stacks.length}
                                 </div>
@@ -572,7 +575,7 @@ export function WorkspaceManager() {
                             className="tech-card rounded-md p-3.5 flex items-center justify-between gap-3"
                         >
                             <div>
-                                <div className="mono-label text-text-muted">Installed / Noted</div>
+                                <div className="mono-label text-text-muted">{t('workspace.installedOrNoted')}</div>
                                 <div className="text-xl font-bold mono-num text-text-primary mt-1">
                                     {installedOrNotedCount}
                                 </div>
@@ -594,9 +597,9 @@ export function WorkspaceManager() {
                             installedOrNotedCount === 0 ? (
                                 <EmptyState
                                     icon="workspaces"
-                                    badge="Local Workspace Ready"
-                                    title="Start building your personal skills workspace"
-                                    description="Favorite catalog skills, author private custom skills, or bundle reusable stacks with one-click batch CLI install commands. Everything persists locally in your browser."
+                                    badge={t('workspace.emptyBadge')}
+                                    title={t('workspace.emptyTitle')}
+                                    description={t('workspace.emptyDesc')}
                                     action={
                                         <Link
                                             href="/all"
@@ -605,7 +608,7 @@ export function WorkspaceManager() {
                                             <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                                 apps
                                             </span>
-                                            Browse All Skills
+                                            {t('detail.browseAllSkills')}
                                         </Link>
                                     }
                                     secondaryAction={
@@ -616,7 +619,7 @@ export function WorkspaceManager() {
                                             <span className="material-icons-outlined text-[15px] text-accent" aria-hidden="true">
                                                 add
                                             </span>
-                                            Create Custom Skill
+                                            {t('workspace.createCustomSkill')}
                                         </Link>
                                     }
                                 />
@@ -630,20 +633,20 @@ export function WorkspaceManager() {
                                                     star
                                                 </span>
                                                 <h2 className="mono-label text-text-secondary">
-                                                    Saved Favorites
+                                                    {t('workspace.savedFavorites')}
                                                 </h2>
                                             </div>
                                             <Link
                                                 href="/workspace?tab=favorites"
-                                                className="text-[11px] font-mono text-accent hover:underline"
+                                                className="text-[11px] font-mono text-accent hover:underline whitespace-nowrap"
                                             >
-                                                View all ({favoritesList.length}) →
+                                                {t('workspace.viewAllCount', { count: favoritesList.length })}
                                             </Link>
                                         </div>
                                         <div className="divide-y divide-border/70">
                                             {favoritesList.length === 0 ? (
                                                 <div className="p-4 text-xs text-text-muted">
-                                                    No favorited skills yet. Star any skill in the Explorer to bookmark it here.
+                                                    {t('workspace.noFavoritesShort')}
                                                 </div>
                                             ) : (
                                                 favoritesList.slice(0, 4).map((fav) => {
@@ -669,11 +672,11 @@ export function WorkspaceManager() {
                                                                 {meta.status !== 'not_installed' && (
                                                                     <span
                                                                         className={clsx(
-                                                                            'px-1.5 py-0.5 rounded border text-[10px] font-mono',
+                                                                            'px-1.5 py-0.5 rounded border text-[10px] font-mono whitespace-nowrap',
                                                                             badge.cls
                                                                         )}
                                                                     >
-                                                                        {badge.label}
+                                                                        {t(badge.labelKey)}
                                                                     </span>
                                                                 )}
                                                                 <CopyCommandButton
@@ -695,20 +698,20 @@ export function WorkspaceManager() {
                                                     layers
                                                 </span>
                                                 <h2 className="mono-label text-text-secondary">
-                                                    Skill Stacks
+                                                    {t('nav.skillStacks')}
                                                 </h2>
                                             </div>
                                             <Link
                                                 href="/workspace?tab=stacks"
-                                                className="text-[11px] font-mono text-accent hover:underline"
+                                                className="text-[11px] font-mono text-accent hover:underline whitespace-nowrap"
                                             >
-                                                Manage ({workspace.stacks.length}) →
+                                                {t('workspace.manageCount', { count: workspace.stacks.length })}
                                             </Link>
                                         </div>
                                         <div className="divide-y divide-border/70">
                                             {workspace.stacks.length === 0 ? (
                                                 <div className="p-4 text-xs text-text-muted">
-                                                    No skill stacks yet. Create a stack to generate batch CLI install commands.
+                                                    {t('workspace.noStacksShort')}
                                                 </div>
                                             ) : (
                                                 workspace.stacks.slice(0, 3).map((stack) => {
@@ -724,7 +727,7 @@ export function WorkspaceManager() {
                                                                     {stack.name}
                                                                 </span>
                                                                 <span className="mono-num text-[11px] text-text-muted shrink-0">
-                                                                    {stack.items.length} skills
+                                                                    {t('common.skillsCount', { count: stack.items.length })}
                                                                 </span>
                                                             </div>
                                                             {batchCmd ? (
@@ -734,7 +737,7 @@ export function WorkspaceManager() {
                                                                 />
                                                             ) : (
                                                                 <p className="text-[11px] font-mono text-text-muted">
-                                                                    Empty stack — add skills in the Stacks tab.
+                                                                    {t('workspace.emptyStackHint')}
                                                                 </p>
                                                             )}
                                                         </div>
@@ -752,19 +755,19 @@ export function WorkspaceManager() {
                                                     code
                                                 </span>
                                                 <h2 className="mono-label text-text-secondary">
-                                                    Custom & Private Skills
+                                                    {t('workspace.customPrivateSkills')}
                                                 </h2>
                                             </div>
                                             <Link
                                                 href="/workspace?tab=custom"
-                                                className="text-[11px] font-mono text-accent hover:underline"
+                                                className="text-[11px] font-mono text-accent hover:underline whitespace-nowrap"
                                             >
-                                                Manage ({workspace.customSkills.length}) →
+                                                {t('workspace.manageCount', { count: workspace.customSkills.length })}
                                             </Link>
                                         </div>
                                         {workspace.customSkills.length === 0 ? (
                                             <div className="p-4 text-xs text-text-muted">
-                                                No custom skills authored yet. Add private or team-specific skills in the Custom Skills tab.
+                                                {t('workspace.noCustomShort')}
                                             </div>
                                         ) : (
                                             <div className="grid grid-cols-1 md:grid-cols-2 divide-y md:divide-y-0 md:divide-x divide-border/70">
@@ -800,8 +803,8 @@ export function WorkspaceManager() {
                             {favoritesList.length === 0 ? (
                                 <EmptyState
                                     icon="star_outline"
-                                    title="No favorited skills yet"
-                                    description="Click the star icon on any skill in All Skills, Trending, Hot, or the Skill Inspector to bookmark it here."
+                                    title={t('workspace.favEmptyTitle')}
+                                    description={t('workspace.favEmptyDesc')}
                                     action={
                                         <Link
                                             href="/all"
@@ -810,7 +813,7 @@ export function WorkspaceManager() {
                                             <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                                 apps
                                             </span>
-                                            Browse All Skills
+                                            {t('detail.browseAllSkills')}
                                         </Link>
                                     }
                                     secondaryAction={
@@ -821,7 +824,7 @@ export function WorkspaceManager() {
                                             <span className="material-icons-outlined text-[15px] text-status-emerald" aria-hidden="true">
                                                 trending_up
                                             </span>
-                                            View Trending
+                                            {t('workspace.viewTrending')}
                                         </Link>
                                     }
                                 />
@@ -840,8 +843,8 @@ export function WorkspaceManager() {
                                                 type="text"
                                                 value={favSearch}
                                                 onChange={(e) => setFavSearch(e.target.value)}
-                                                placeholder="Search favorites or personal notes..."
-                                                aria-label="Search favorites"
+                                                placeholder={t('workspace.favSearchPlaceholder')}
+                                                aria-label={t('workspace.favSearchAria')}
                                                 className="w-full h-8 pl-8 pr-3 rounded-md bg-background border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
                                             />
                                         </div>
@@ -849,10 +852,10 @@ export function WorkspaceManager() {
                                         <div className="flex items-center gap-1">
                                             {(
                                                 [
-                                                    { key: 'all', label: 'All' },
-                                                    { key: 'installed', label: 'Installed' },
-                                                    { key: 'pinned', label: 'Pinned' },
-                                                    { key: 'not_installed', label: 'Not Installed' },
+                                                    { key: 'all', labelKey: 'common.all' },
+                                                    { key: 'installed', labelKey: 'workspacePanel.statusInstalled' },
+                                                    { key: 'pinned', labelKey: 'workspacePanel.statusPinned' },
+                                                    { key: 'not_installed', labelKey: 'workspacePanel.statusNotInstalled' },
                                                 ] as const
                                             ).map((f) => (
                                                 <button
@@ -861,13 +864,13 @@ export function WorkspaceManager() {
                                                     onClick={() => setFavStatusFilter(f.key)}
                                                     aria-pressed={favStatusFilter === f.key}
                                                     className={clsx(
-                                                        'px-2.5 py-1 rounded-md border text-xs font-mono transition-colors cursor-pointer',
+                                                        'px-2.5 py-1 rounded-md border text-xs font-mono transition-colors cursor-pointer whitespace-nowrap',
                                                         favStatusFilter === f.key
                                                             ? 'bg-accent-soft border-accent/35 text-accent'
                                                             : 'bg-surface border-border text-text-secondary hover:text-text-primary'
                                                     )}
                                                 >
-                                                    {f.label}
+                                                    {t(f.labelKey)}
                                                 </button>
                                             ))}
                                         </div>
@@ -876,8 +879,8 @@ export function WorkspaceManager() {
                                     {filteredFavorites.length === 0 ? (
                                         <EmptyState
                                             icon="filter_alt_off"
-                                            title="No favorites match your filter"
-                                            description="Try clearing the search query or selecting a different install status."
+                                            title={t('workspace.favNoMatchTitle')}
+                                            description={t('workspace.favNoMatchDesc')}
                                             action={
                                                 <button
                                                     type="button"
@@ -887,7 +890,7 @@ export function WorkspaceManager() {
                                                     }}
                                                     className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium cursor-pointer"
                                                 >
-                                                    Reset Filter
+                                                    {t('common.resetFilter')}
                                                 </button>
                                             }
                                         />
@@ -934,7 +937,7 @@ export function WorkspaceManager() {
 
                                                             <div className="flex flex-wrap items-center gap-1.5 shrink-0">
                                                                 <select
-                                                                    aria-label={`Install status for ${fav.name}`}
+                                                                    aria-label={t('workspace.installStatusForAria', { name: fav.name })}
                                                                     value={meta.status}
                                                                     onChange={(e) =>
                                                                         setSkillInstallStatus(
@@ -944,15 +947,15 @@ export function WorkspaceManager() {
                                                                     }
                                                                     className="h-7 px-2 rounded bg-background border border-border text-xs font-mono text-text-primary focus:outline-none focus:border-accent cursor-pointer"
                                                                 >
-                                                                    <option value="not_installed">Not Installed</option>
-                                                                    <option value="installed">Installed</option>
-                                                                    <option value="pinned">Pinned</option>
+                                                                    <option value="not_installed">{t('workspacePanel.statusNotInstalled')}</option>
+                                                                    <option value="installed">{t('workspacePanel.statusInstalled')}</option>
+                                                                    <option value="pinned">{t('workspacePanel.statusPinned')}</option>
                                                                 </select>
 
                                                                 {workspace.stacks.length > 0 && (
                                                                     <div className="inline-flex items-center gap-1">
                                                                         <select
-                                                                            aria-label={`Select stack for ${fav.name}`}
+                                                                            aria-label={t('workspace.selectStackForAria', { name: fav.name })}
                                                                             value={
                                                                                 favStackTarget[fav.key] ??
                                                                                 workspace.stacks[0].id
@@ -976,14 +979,14 @@ export function WorkspaceManager() {
                                                                             onClick={() =>
                                                                                 handleAddFavoriteToSelectedStack(fav)
                                                                             }
-                                                                            className="h-7 px-2 rounded bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-[11px] font-mono text-text-primary cursor-pointer"
+                                                                            className="h-7 px-2 rounded bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-[11px] font-mono text-text-primary cursor-pointer whitespace-nowrap"
                                                                         >
-                                                                            + Stack
+                                                                            {t('workspace.addToStackBtn')}
                                                                         </button>
                                                                     </div>
                                                                 )}
 
-                                                                <CopyCommandButton command={installCmd} label="Copy" />
+                                                                <CopyCommandButton command={installCmd} label={t('copy.copy')} />
 
                                                                 <button
                                                                     type="button"
@@ -993,19 +996,19 @@ export function WorkspaceManager() {
                                                                             [fav.key]: !noteOpen,
                                                                         }))
                                                                     }
-                                                                    className="h-7 px-2 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary cursor-pointer inline-flex items-center gap-1"
+                                                                    className="h-7 px-2 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                                                                 >
                                                                     <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                                                         sticky_note_2
                                                                     </span>
-                                                                    <span>Note</span>
+                                                                    <span>{t('workspace.noteBtn')}</span>
                                                                 </button>
 
                                                                 <button
                                                                     type="button"
                                                                     onClick={() => toggleFavorite(fav)}
-                                                                    aria-label={`Unfavorite ${fav.name}`}
-                                                                    title="Remove from favorites"
+                                                                    aria-label={t('workspace.unfavoriteAria', { name: fav.name })}
+                                                                    title={t('explorer.removeFromFavorites')}
                                                                     className="h-7 px-2 rounded bg-status-amber-soft border border-status-amber-border text-status-amber hover:opacity-90 cursor-pointer inline-flex items-center"
                                                                 >
                                                                     <span className="material-icons-outlined text-[14px]" aria-hidden="true">
@@ -1021,7 +1024,7 @@ export function WorkspaceManager() {
                                                                     htmlFor={`fav-note-${fav.key}`}
                                                                     className="mono-label text-text-muted block mb-1"
                                                                 >
-                                                                    Personal Note
+                                                                    {t('workspace.personalNoteLabel')}
                                                                 </label>
                                                                 <textarea
                                                                     id={`fav-note-${fav.key}`}
@@ -1030,7 +1033,7 @@ export function WorkspaceManager() {
                                                                         setSkillNote(fav.key, e.target.value)
                                                                     }
                                                                     rows={2}
-                                                                    placeholder="Write personal usage notes for this skill..."
+                                                                    placeholder={t('workspace.personalNotePlaceholder')}
                                                                     className="w-full rounded-md bg-background border border-border focus:border-accent px-2.5 py-1.5 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none resize-y"
                                                                 />
                                                             </div>
@@ -1063,8 +1066,8 @@ export function WorkspaceManager() {
                                         type="text"
                                         value={customSearch}
                                         onChange={(e) => setCustomSearch(e.target.value)}
-                                        placeholder="Search custom skills, tags, commands..."
-                                        aria-label="Search custom skills"
+                                        placeholder={t('workspace.customSearchPlaceholder')}
+                                        aria-label={t('workspace.customSearchAria')}
                                         className="w-full h-8 pl-8 pr-3 rounded-md bg-background border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
                                     />
                                 </div>
@@ -1072,12 +1075,12 @@ export function WorkspaceManager() {
                                 <button
                                     type="button"
                                     onClick={openCreateCustomForm}
-                                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium transition-colors cursor-pointer"
+                                    className="inline-flex items-center gap-1.5 h-8 px-3 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium transition-colors cursor-pointer whitespace-nowrap"
                                 >
                                     <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                         add
                                     </span>
-                                    <span>New Custom Skill</span>
+                                    <span>{t('workspace.newCustomSkill')}</span>
                                 </button>
                             </div>
 
@@ -1088,13 +1091,13 @@ export function WorkspaceManager() {
                                         type="button"
                                         onClick={() => setCustomCategoryFilter('')}
                                         className={clsx(
-                                            'px-2.5 py-1 rounded-md border text-xs font-mono shrink-0 cursor-pointer transition-colors',
+                                            'px-2.5 py-1 rounded-md border text-xs font-mono shrink-0 cursor-pointer transition-colors whitespace-nowrap',
                                             customCategoryFilter === ''
                                                 ? 'bg-accent-soft border-accent/35 text-accent'
                                                 : 'bg-surface border-border text-text-secondary hover:text-text-primary'
                                         )}
                                     >
-                                        All ({workspace.customSkills.length})
+                                        {t('workspace.allWithCount', { count: workspace.customSkills.length })}
                                     </button>
                                     {SKILL_CATEGORIES.map((cat) => {
                                         const count = workspace.customSkills.filter(
@@ -1110,7 +1113,7 @@ export function WorkspaceManager() {
                                                     )
                                                 }
                                                 className={clsx(
-                                                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-mono shrink-0 cursor-pointer transition-colors',
+                                                    'inline-flex items-center gap-1 px-2.5 py-1 rounded-md border text-xs font-mono shrink-0 cursor-pointer transition-colors whitespace-nowrap',
                                                     customCategoryFilter === cat.key
                                                         ? 'bg-accent-soft border-accent/35 text-accent'
                                                         : 'bg-surface border-border text-text-secondary hover:text-text-primary'
@@ -1119,7 +1122,7 @@ export function WorkspaceManager() {
                                                 <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                                     {cat.icon}
                                                 </span>
-                                                <span>{cat.label}</span>
+                                                <span>{getCategoryLabel(locale, cat.key, cat.label)}</span>
                                                 <span className="mono-num text-[10px] opacity-75">{count}</span>
                                             </button>
                                         );
@@ -1136,13 +1139,13 @@ export function WorkspaceManager() {
                                     <div className="flex items-center justify-between px-4 py-2.5 border-b border-border bg-chrome/60">
                                         <span className="mono-label text-accent">
                                             {customForm.editingId
-                                                ? 'Edit Custom Skill'
-                                                : 'New Custom / Private Skill'}
+                                                ? t('workspace.editCustomTitle')
+                                                : t('workspace.newCustomTitle')}
                                         </span>
                                         <button
                                             type="button"
                                             onClick={() => setCustomFormOpen(false)}
-                                            aria-label="Close form"
+                                            aria-label={t('workspace.closeFormAria')}
                                             className="text-text-muted hover:text-text-primary cursor-pointer"
                                         >
                                             <span className="material-icons-outlined text-[16px]" aria-hidden="true">
@@ -1164,7 +1167,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-name"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Skill Name *
+                                                    {t('workspace.fieldName')}
                                                 </label>
                                                 <input
                                                     id="custom-skill-name"
@@ -1177,7 +1180,7 @@ export function WorkspaceManager() {
                                                             name: e.target.value,
                                                         }))
                                                     }
-                                                    placeholder="e.g. internal-api-audit"
+                                                    placeholder={t('workspace.fieldNamePlaceholder')}
                                                     className="w-full h-8 px-2.5 rounded bg-background border border-border focus:border-accent text-xs font-mono text-text-primary focus:outline-none"
                                                 />
                                             </div>
@@ -1186,7 +1189,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-owner"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Owner / Namespace
+                                                    {t('workspace.fieldOwner')}
                                                 </label>
                                                 <input
                                                     id="custom-skill-owner"
@@ -1207,7 +1210,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-repo"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Repository / Path
+                                                    {t('workspace.fieldRepo')}
                                                 </label>
                                                 <input
                                                     id="custom-skill-repo"
@@ -1231,7 +1234,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-cmd"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Custom Install Command
+                                                    {t('workspace.fieldInstallCmd')}
                                                 </label>
                                                 <input
                                                     id="custom-skill-cmd"
@@ -1256,7 +1259,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-url"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Source URL (Optional)
+                                                    {t('common.sourceUrlOptional')}
                                                 </label>
                                                 <input
                                                     id="custom-skill-url"
@@ -1280,7 +1283,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-category"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Category
+                                                    {t('common.category')}
                                                 </label>
                                                 <select
                                                     id="custom-skill-category"
@@ -1295,7 +1298,7 @@ export function WorkspaceManager() {
                                                 >
                                                     {SKILL_CATEGORIES.map((cat) => (
                                                         <option key={cat.key} value={cat.key}>
-                                                            {cat.label}
+                                                            {getCategoryLabel(locale, cat.key, cat.label)}
                                                         </option>
                                                     ))}
                                                 </select>
@@ -1305,7 +1308,7 @@ export function WorkspaceManager() {
                                                     htmlFor="custom-skill-tags"
                                                     className="mono-label text-text-muted block mb-1"
                                                 >
-                                                    Tags (comma-separated)
+                                                    {t('workspace.fieldTags')}
                                                 </label>
                                                 <input
                                                     id="custom-skill-tags"
@@ -1317,7 +1320,7 @@ export function WorkspaceManager() {
                                                             tagsInput: e.target.value,
                                                         }))
                                                     }
-                                                    placeholder="internal, security, cli"
+                                                    placeholder={t('workspace.fieldTagsPlaceholder')}
                                                     className="w-full h-8 px-2.5 rounded bg-background border border-border focus:border-accent text-xs font-mono text-text-primary focus:outline-none"
                                                 />
                                             </div>
@@ -1328,7 +1331,7 @@ export function WorkspaceManager() {
                                                 htmlFor="custom-skill-desc"
                                                 className="mono-label text-text-muted block mb-1"
                                             >
-                                                Description
+                                                {t('common.description')}
                                             </label>
                                             <textarea
                                                 id="custom-skill-desc"
@@ -1340,7 +1343,7 @@ export function WorkspaceManager() {
                                                         description: e.target.value,
                                                     }))
                                                 }
-                                                placeholder="What does this private skill do?"
+                                                placeholder={t('workspace.fieldDescPlaceholder')}
                                                 className="w-full rounded bg-background border border-border focus:border-accent px-2.5 py-1.5 text-xs font-mono text-text-primary focus:outline-none resize-y"
                                             />
                                         </div>
@@ -1351,15 +1354,15 @@ export function WorkspaceManager() {
                                                 onClick={() => setCustomFormOpen(false)}
                                                 className="px-3 py-1.5 rounded-md bg-surface border border-border hover:bg-surface-hover text-xs font-mono text-text-secondary cursor-pointer"
                                             >
-                                                Cancel
+                                                {t('common.cancel')}
                                             </button>
                                             <button
                                                 type="submit"
                                                 className="px-3.5 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium cursor-pointer"
                                             >
                                                 {customForm.editingId
-                                                    ? 'Save Changes'
-                                                    : 'Create Custom Skill'}
+                                                    ? t('common.saveChanges')
+                                                    : t('workspace.createCustomSkill')}
                                             </button>
                                         </div>
                                     </div>
@@ -1370,8 +1373,8 @@ export function WorkspaceManager() {
                             {workspace.customSkills.length === 0 && !customFormOpen ? (
                                 <EmptyState
                                     icon="code"
-                                    title="No custom skills configured"
-                                    description="Author private, internal, or local agent skills with custom install commands and bundle them into your Skill Stacks."
+                                    title={t('workspace.customEmptyTitle')}
+                                    description={t('workspace.customEmptyDesc')}
                                     action={
                                         <button
                                             type="button"
@@ -1381,15 +1384,15 @@ export function WorkspaceManager() {
                                             <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                                 add
                                             </span>
-                                            Create Custom Skill
+                                            {t('workspace.createCustomSkill')}
                                         </button>
                                     }
                                 />
                             ) : filteredCustomSkills.length === 0 && !customFormOpen ? (
                                 <EmptyState
                                     icon="search_off"
-                                    title="No matching custom skills"
-                                    description="Clear your search query or category filter to view all custom skills."
+                                    title={t('workspace.customNoMatchTitle')}
+                                    description={t('workspace.customNoMatchDesc')}
                                     action={
                                         <button
                                             type="button"
@@ -1399,7 +1402,7 @@ export function WorkspaceManager() {
                                             }}
                                             className="px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium cursor-pointer"
                                         >
-                                            Reset Filter
+                                            {t('common.resetFilter')}
                                         </button>
                                     }
                                 />
@@ -1419,14 +1422,14 @@ export function WorkspaceManager() {
                                                                 {skill.name}
                                                             </h3>
                                                             <span className="px-1.5 py-0.5 rounded bg-accent-soft border border-accent/30 text-[10px] font-mono text-accent">
-                                                                PRIVATE
+                                                                {t('common.private')}
                                                             </span>
                                                             {cat && (
                                                                 <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-background border border-border text-[10px] font-mono text-text-secondary">
                                                                     <span className="material-icons-outlined text-[12px] text-text-muted" aria-hidden="true">
                                                                         {cat.icon}
                                                                     </span>
-                                                                    {cat.label}
+                                                                    {getCategoryLabel(locale, cat.key, cat.label)}
                                                                 </span>
                                                             )}
                                                         </div>
@@ -1441,7 +1444,7 @@ export function WorkspaceManager() {
                                                                     rel="noopener noreferrer"
                                                                     className="text-accent hover:underline inline-flex items-center gap-0.5"
                                                                 >
-                                                                    <span>Source</span>
+                                                                    <span>{t('common.source')}</span>
                                                                     <span className="material-icons-outlined text-[12px]" aria-hidden="true">
                                                                         open_in_new
                                                                     </span>
@@ -1471,7 +1474,7 @@ export function WorkspaceManager() {
                                                         {workspace.stacks.length > 0 && (
                                                             <div className="inline-flex items-center gap-1">
                                                                 <select
-                                                                    aria-label={`Select stack for ${skill.name}`}
+                                                                    aria-label={t('workspace.selectStackForAria', { name: skill.name })}
                                                                     value={
                                                                         customStackTarget[skill.id] ??
                                                                         workspace.stacks[0].id
@@ -1495,9 +1498,9 @@ export function WorkspaceManager() {
                                                                     onClick={() =>
                                                                         handleAddCustomToSelectedStack(skill)
                                                                     }
-                                                                    className="h-7 px-2 rounded bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-[11px] font-mono text-text-primary cursor-pointer"
+                                                                    className="h-7 px-2 rounded bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-[11px] font-mono text-text-primary cursor-pointer whitespace-nowrap"
                                                                 >
-                                                                    + Stack
+                                                                    {t('workspace.addToStackBtn')}
                                                                 </button>
                                                             </div>
                                                         )}
@@ -1505,25 +1508,25 @@ export function WorkspaceManager() {
                                                         <button
                                                             type="button"
                                                             onClick={() => openEditCustomForm(skill)}
-                                                            aria-label={`Edit ${skill.name}`}
-                                                            className="h-7 px-2 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary cursor-pointer inline-flex items-center gap-1"
+                                                            aria-label={t('workspace.editSkillAria', { name: skill.name })}
+                                                            className="h-7 px-2 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                                                         >
                                                             <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                                                 edit
                                                             </span>
-                                                            <span>Edit</span>
+                                                            <span>{t('common.edit')}</span>
                                                         </button>
 
                                                         <button
                                                             type="button"
                                                             onClick={() => handleDeleteCustomSkill(skill)}
-                                                            aria-label={`Delete ${skill.name}`}
-                                                            className="h-7 px-2 rounded bg-status-red-soft border border-status-red-border text-[11px] font-mono text-status-red hover:opacity-90 cursor-pointer inline-flex items-center gap-1"
+                                                            aria-label={t('workspace.deleteSkillAria', { name: skill.name })}
+                                                            className="h-7 px-2 rounded bg-status-red-soft border border-status-red-border text-[11px] font-mono text-status-red hover:opacity-90 cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                                                         >
                                                             <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                                                 delete_outline
                                                             </span>
-                                                            <span>Delete</span>
+                                                            <span>{t('common.delete')}</span>
                                                         </button>
                                                     </div>
                                                 </div>
@@ -1555,14 +1558,14 @@ export function WorkspaceManager() {
                                         htmlFor="new-stack-name"
                                         className="mono-label text-text-muted block mb-1"
                                     >
-                                        Stack Name
+                                        {t('workspace.stackNameLabel')}
                                     </label>
                                     <input
                                         id="new-stack-name"
                                         type="text"
                                         value={newStackName}
                                         onChange={(e) => setNewStackName(e.target.value)}
-                                        placeholder="e.g. Next.js Full-Stack, AI Agent Starter"
+                                        placeholder={t('workspace.stackNamePlaceholder')}
                                         className="w-full h-8 px-2.5 rounded bg-background border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
                                     />
                                 </div>
@@ -1571,34 +1574,34 @@ export function WorkspaceManager() {
                                         htmlFor="new-stack-desc"
                                         className="mono-label text-text-muted block mb-1"
                                     >
-                                        Description (Optional)
+                                        {t('common.descriptionOptional')}
                                     </label>
                                     <input
                                         id="new-stack-desc"
                                         type="text"
                                         value={newStackDesc}
                                         onChange={(e) => setNewStackDesc(e.target.value)}
-                                        placeholder="Preset skills for new project bootstrapping"
+                                        placeholder={t('workspace.stackDescPlaceholder')}
                                         className="w-full h-8 px-2.5 rounded bg-background border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
                                     />
                                 </div>
                                 <button
                                     type="submit"
                                     disabled={!newStackName.trim()}
-                                    className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-xs font-medium transition-colors cursor-pointer shrink-0"
+                                    className="inline-flex items-center gap-1.5 h-8 px-3.5 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-xs font-medium transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                     <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                         add
                                     </span>
-                                    <span>Create Stack</span>
+                                    <span>{t('workspace.createStack')}</span>
                                 </button>
                             </form>
 
                             {workspace.stacks.length === 0 ? (
                                 <EmptyState
                                     icon="layers"
-                                    title="No skill stacks created yet"
-                                    description="Create a named stack above to bundle catalog skills and custom skills into a one-click batch CLI install command."
+                                    title={t('workspace.stacksEmptyTitle')}
+                                    description={t('workspace.stacksEmptyDesc')}
                                 />
                             ) : (
                                 <div className="space-y-4">
@@ -1642,7 +1645,7 @@ export function WorkspaceManager() {
                                                                 onChange={(e) =>
                                                                     setEditStackName(e.target.value)
                                                                 }
-                                                                aria-label="Edit stack name"
+                                                                aria-label={t('workspace.editStackNameAria')}
                                                                 className="h-7 px-2 rounded bg-background border border-accent text-xs font-mono text-text-primary focus:outline-none"
                                                             />
                                                             <input
@@ -1651,8 +1654,8 @@ export function WorkspaceManager() {
                                                                 onChange={(e) =>
                                                                     setEditStackDesc(e.target.value)
                                                                 }
-                                                                aria-label="Edit stack description"
-                                                                placeholder="Description"
+                                                                aria-label={t('workspace.editStackDescAria')}
+                                                                placeholder={t('common.description')}
                                                                 className="h-7 px-2 rounded bg-background border border-border text-xs font-mono text-text-secondary focus:outline-none flex-1 min-w-[160px]"
                                                             />
                                                             <button
@@ -1660,16 +1663,16 @@ export function WorkspaceManager() {
                                                                 onClick={() =>
                                                                     handleSaveStackEdit(stack.id)
                                                                 }
-                                                                className="h-7 px-2.5 rounded bg-accent text-accent-fg text-xs font-mono cursor-pointer"
+                                                                className="h-7 px-2.5 rounded bg-accent text-accent-fg text-xs font-mono cursor-pointer whitespace-nowrap"
                                                             >
-                                                                Save
+                                                                {t('common.save')}
                                                             </button>
                                                             <button
                                                                 type="button"
                                                                 onClick={() => setEditingStackId(null)}
-                                                                className="h-7 px-2 rounded bg-surface border border-border text-xs font-mono text-text-secondary cursor-pointer"
+                                                                className="h-7 px-2 rounded bg-surface border border-border text-xs font-mono text-text-secondary cursor-pointer whitespace-nowrap"
                                                             >
-                                                                Cancel
+                                                                {t('common.cancel')}
                                                             </button>
                                                         </div>
                                                     ) : (
@@ -1681,8 +1684,8 @@ export function WorkspaceManager() {
                                                                 <h3 className="text-sm font-semibold text-text-primary truncate">
                                                                     {stack.name}
                                                                 </h3>
-                                                                <span className="mono-num text-[11px] px-1.5 py-0.2 rounded bg-background border border-border text-text-secondary">
-                                                                    {stack.items.length} skills
+                                                                <span className="mono-num text-[11px] px-1.5 py-0.2 rounded bg-background border border-border text-text-secondary whitespace-nowrap">
+                                                                    {t('common.skillsCount', { count: stack.items.length })}
                                                                 </span>
                                                             </div>
                                                             {stack.description && (
@@ -1698,12 +1701,12 @@ export function WorkspaceManager() {
                                                             <button
                                                                 type="button"
                                                                 onClick={() => startEditingStack(stack)}
-                                                                className="h-7 px-2 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary cursor-pointer inline-flex items-center gap-1"
+                                                                className="h-7 px-2 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                                                             >
                                                                 <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                                                     edit
                                                                 </span>
-                                                                <span>Rename</span>
+                                                                <span>{t('common.rename')}</span>
                                                             </button>
                                                             <button
                                                                 type="button"
@@ -1711,16 +1714,16 @@ export function WorkspaceManager() {
                                                                     deleteStack(stack.id);
                                                                     setFeedback({
                                                                         kind: 'success',
-                                                                        message: `Deleted stack "${stack.name}".`,
+                                                                        message: t('workspace.feedbackStackDeleted', { name: stack.name }),
                                                                     });
                                                                 }}
-                                                                aria-label={`Delete stack ${stack.name}`}
-                                                                className="h-7 px-2 rounded bg-status-red-soft border border-status-red-border text-[11px] font-mono text-status-red cursor-pointer inline-flex items-center gap-1"
+                                                                aria-label={t('workspace.deleteStackAria', { name: stack.name })}
+                                                                className="h-7 px-2 rounded bg-status-red-soft border border-status-red-border text-[11px] font-mono text-status-red cursor-pointer inline-flex items-center gap-1 whitespace-nowrap"
                                                             >
                                                                 <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                                                     delete_outline
                                                                 </span>
-                                                                <span>Delete</span>
+                                                                <span>{t('common.delete')}</span>
                                                             </button>
                                                         </div>
                                                     )}
@@ -1739,7 +1742,7 @@ export function WorkspaceManager() {
                                                                         >
                                                                             <div className="min-w-0 flex items-center gap-2">
                                                                                 <span className="px-1.5 py-0.2 rounded bg-surface border border-border text-[10px] font-mono text-text-muted shrink-0">
-                                                                                    CATALOG
+                                                                                    {t('common.catalog')}
                                                                                 </span>
                                                                                 <Link
                                                                                     href={getSkillHref(item)}
@@ -1759,7 +1762,7 @@ export function WorkspaceManager() {
                                                                                         item
                                                                                     )
                                                                                 }
-                                                                                aria-label={`Remove ${item.name} from ${stack.name}`}
+                                                                                aria-label={t('workspace.removeFromStackAria', { name: item.name, stack: stack.name })}
                                                                                 className="text-text-muted hover:text-status-red cursor-pointer p-0.5"
                                                                             >
                                                                                 <span className="material-icons-outlined text-[15px]" aria-hidden="true">
@@ -1781,7 +1784,7 @@ export function WorkspaceManager() {
                                                                     >
                                                                         <div className="min-w-0 flex items-center gap-2">
                                                                             <span className="px-1.5 py-0.2 rounded bg-accent-soft border border-accent/30 text-[10px] font-mono text-accent shrink-0">
-                                                                                CUSTOM
+                                                                                {t('common.custom')}
                                                                             </span>
                                                                             <span className="text-xs font-semibold text-text-primary truncate">
                                                                                 {custom.name}
@@ -1798,7 +1801,7 @@ export function WorkspaceManager() {
                                                                                     item
                                                                                 )
                                                                             }
-                                                                            aria-label={`Remove ${custom.name} from ${stack.name}`}
+                                                                            aria-label={t('workspace.removeFromStackAria', { name: custom.name, stack: stack.name })}
                                                                             className="text-text-muted hover:text-status-red cursor-pointer p-0.5"
                                                                         >
                                                                             <span className="material-icons-outlined text-[15px]" aria-hidden="true">
@@ -1811,7 +1814,7 @@ export function WorkspaceManager() {
                                                         </div>
                                                     ) : (
                                                         <p className="text-xs text-text-muted font-mono bg-background/50 border border-dashed border-border rounded-md px-3 py-2.5">
-                                                            No skills in this stack yet. Add from favorites, custom skills, or by slug below.
+                                                            {t('workspace.stackNoItems')}
                                                         </p>
                                                     )}
 
@@ -1819,7 +1822,7 @@ export function WorkspaceManager() {
                                                     <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
                                                         {/* Add from Favorites */}
                                                         <select
-                                                            aria-label={`Add favorite to ${stack.name}`}
+                                                            aria-label={t('workspace.addFavoriteToStackAria', { name: stack.name })}
                                                             value=""
                                                             disabled={availableFavorites.length === 0}
                                                             onChange={(e) => {
@@ -1835,8 +1838,8 @@ export function WorkspaceManager() {
                                                         >
                                                             <option value="">
                                                                 {availableFavorites.length > 0
-                                                                    ? '+ Add from Favorites...'
-                                                                    : 'No remaining favorites'}
+                                                                    ? t('workspace.addFromFavorites')
+                                                                    : t('workspace.noRemainingFavorites')}
                                                             </option>
                                                             {availableFavorites.map((fav) => (
                                                                 <option key={fav.key} value={fav.key}>
@@ -1847,7 +1850,7 @@ export function WorkspaceManager() {
 
                                                         {/* Add from Custom Skills */}
                                                         <select
-                                                            aria-label={`Add custom skill to ${stack.name}`}
+                                                            aria-label={t('workspace.addCustomToStackAria', { name: stack.name })}
                                                             value=""
                                                             disabled={availableCustoms.length === 0}
                                                             onChange={(e) => {
@@ -1864,8 +1867,8 @@ export function WorkspaceManager() {
                                                         >
                                                             <option value="">
                                                                 {availableCustoms.length > 0
-                                                                    ? '+ Add Custom Skill...'
-                                                                    : 'No remaining custom skills'}
+                                                                    ? t('workspace.addCustomOption')
+                                                                    : t('workspace.noRemainingCustoms')}
                                                             </option>
                                                             {availableCustoms.map((cs) => (
                                                                 <option key={cs.id} value={cs.id}>
@@ -1898,15 +1901,15 @@ export function WorkspaceManager() {
                                                                     }
                                                                 }}
                                                                 placeholder="owner/repo/name"
-                                                                aria-label={`Add manual skill slug to ${stack.name}`}
+                                                                aria-label={t('workspace.addManualSlugAria', { name: stack.name })}
                                                                 className="flex-1 min-w-0 h-8 px-2.5 rounded bg-background border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
                                                             />
                                                             <button
                                                                 type="button"
                                                                 onClick={() => handleAddManualSlug(stack.id)}
-                                                                className="h-8 px-2.5 rounded bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-primary cursor-pointer shrink-0"
+                                                                className="h-8 px-2.5 rounded bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-primary cursor-pointer shrink-0 whitespace-nowrap"
                                                             >
-                                                                Add
+                                                                {t('common.add')}
                                                             </button>
                                                         </div>
                                                     </div>
@@ -1921,11 +1924,11 @@ export function WorkspaceManager() {
                                                     <div className="space-y-1.5 pt-2 border-t border-border/60">
                                                         <div className="flex items-center justify-between gap-2">
                                                             <span className="mono-label text-text-muted">
-                                                                Batch Install Command
+                                                                {t('workspace.batchInstallCommand')}
                                                             </span>
                                                             <div
                                                                 role="group"
-                                                                aria-label="Batch command format"
+                                                                aria-label={t('workspace.batchFormatAria')}
                                                                 className="inline-flex items-center rounded bg-background border border-border p-0.5"
                                                             >
                                                                 <button
@@ -1937,13 +1940,13 @@ export function WorkspaceManager() {
                                                                         }))
                                                                     }
                                                                     className={clsx(
-                                                                        'px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors',
+                                                                        'px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors whitespace-nowrap',
                                                                         format === 'chained'
                                                                             ? 'bg-surface-elevated text-text-primary border border-border-strong'
                                                                             : 'text-text-muted hover:text-text-primary border border-transparent'
                                                                     )}
                                                                 >
-                                                                    Chained (&&)
+                                                                    {t('workspace.formatChained')}
                                                                 </button>
                                                                 <button
                                                                     type="button"
@@ -1954,13 +1957,13 @@ export function WorkspaceManager() {
                                                                         }))
                                                                     }
                                                                     className={clsx(
-                                                                        'px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors',
+                                                                        'px-2 py-0.5 rounded text-[10px] font-mono cursor-pointer transition-colors whitespace-nowrap',
                                                                         format === 'multiline'
                                                                             ? 'bg-surface-elevated text-text-primary border border-border-strong'
                                                                             : 'text-text-muted hover:text-text-primary border border-transparent'
                                                                     )}
                                                                 >
-                                                                    Multi-line
+                                                                    {t('workspace.formatMultiline')}
                                                                 </button>
                                                             </div>
                                                         </div>
@@ -1969,11 +1972,11 @@ export function WorkspaceManager() {
                                                             <CopyCommandButton
                                                                 command={batchCmd}
                                                                 variant="terminal"
-                                                                label="Copy Batch"
+                                                                label={t('workspace.copyBatch')}
                                                             />
                                                         ) : (
                                                             <div className="bg-code-bg border border-border rounded-md px-3 py-2 text-xs font-mono text-text-muted">
-                                                                $ # Add skills to this stack to generate a batch install command
+                                                                {t('workspace.batchEmptyComment')}
                                                             </div>
                                                         )}
                                                     </div>
@@ -2001,7 +2004,7 @@ export function WorkspaceManager() {
                     <div
                         role="dialog"
                         aria-modal="true"
-                        aria-label="Import Workspace JSON Backup"
+                        aria-label={t('workspace.importDialogAria')}
                         className="relative z-10 w-full max-w-lg rounded-md bg-surface-elevated border border-border-strong shadow-2xl overflow-hidden"
                     >
                         <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-chrome">
@@ -2010,13 +2013,13 @@ export function WorkspaceManager() {
                                     upload_file
                                 </span>
                                 <h2 className="mono-label text-text-primary">
-                                    Import Workspace Backup (JSON)
+                                    {t('workspace.importDialogTitle')}
                                 </h2>
                             </div>
                             <button
                                 type="button"
                                 onClick={() => setImportOpen(false)}
-                                aria-label="Close import dialog"
+                                aria-label={t('workspace.closeImportAria')}
                                 className="text-text-muted hover:text-text-primary cursor-pointer"
                             >
                                 <span className="material-icons-outlined text-[16px]" aria-hidden="true">
@@ -2028,7 +2031,7 @@ export function WorkspaceManager() {
                         <div className="p-4 space-y-3.5">
                             <div className="flex items-center justify-between gap-2">
                                 <span className="text-xs text-text-secondary">
-                                    Choose a `.json` backup file or paste JSON below:
+                                    {t('workspace.importPrompt')}
                                 </span>
                                 <input
                                     ref={fileInputRef}
@@ -2040,12 +2043,12 @@ export function WorkspaceManager() {
                                 <button
                                     type="button"
                                     onClick={() => fileInputRef.current?.click()}
-                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface border border-border hover:border-border-strong text-xs font-mono text-text-primary cursor-pointer shrink-0"
+                                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-surface border border-border hover:border-border-strong text-xs font-mono text-text-primary cursor-pointer shrink-0 whitespace-nowrap"
                                 >
                                     <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                                         folder_open
                                     </span>
-                                    <span>Choose File</span>
+                                    <span>{t('workspace.chooseFile')}</span>
                                 </button>
                             </div>
 
@@ -2053,7 +2056,7 @@ export function WorkspaceManager() {
                                 value={importRawJson}
                                 onChange={(e) => setImportRawJson(e.target.value)}
                                 rows={7}
-                                aria-label="Backup JSON content"
+                                aria-label={t('workspace.backupJsonAria')}
                                 placeholder='{"version": 1, "favorites": {}, "customSkills": [], "stacks": [], "skillMeta": {}}'
                                 className="w-full rounded-md bg-code-bg border border-border focus:border-accent px-3 py-2 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none resize-y"
                             />
@@ -2069,14 +2072,19 @@ export function WorkspaceManager() {
                                     )}
                                 >
                                     {parsedImport.ok
-                                        ? `Valid v1 backup: ${Object.keys(parsedImport.state.favorites).length} favorites, ${parsedImport.state.customSkills.length} custom skills, ${parsedImport.state.stacks.length} stacks, ${Object.keys(parsedImport.state.skillMeta).length} notes/statuses.`
+                                        ? t('workspace.validBackupSummary', {
+                                              favorites: Object.keys(parsedImport.state.favorites).length,
+                                              custom: parsedImport.state.customSkills.length,
+                                              stacks: parsedImport.state.stacks.length,
+                                              meta: Object.keys(parsedImport.state.skillMeta).length,
+                                          })
                                         : parsedImport.error}
                                 </div>
                             )}
 
                             {/* Merge vs Replace Mode */}
                             <div className="space-y-1.5">
-                                <div className="mono-label text-text-muted">Import Mode</div>
+                                <div className="mono-label text-text-muted">{t('workspace.importMode')}</div>
                                 <div className="grid grid-cols-2 gap-2">
                                     <button
                                         type="button"
@@ -2089,9 +2097,9 @@ export function WorkspaceManager() {
                                                 : 'bg-background border-border text-text-secondary hover:border-border-strong'
                                         )}
                                     >
-                                        <div className="text-xs font-mono font-semibold">Merge</div>
+                                        <div className="text-xs font-mono font-semibold">{t('workspace.modeMerge')}</div>
                                         <div className="text-[11px] opacity-80 mt-0.5">
-                                            Keep current items and add or update imported entries.
+                                            {t('workspace.modeMergeDesc')}
                                         </div>
                                     </button>
 
@@ -2106,9 +2114,9 @@ export function WorkspaceManager() {
                                                 : 'bg-background border-border text-text-secondary hover:border-border-strong'
                                         )}
                                     >
-                                        <div className="text-xs font-mono font-semibold">Replace</div>
+                                        <div className="text-xs font-mono font-semibold">{t('workspace.modeReplace')}</div>
                                         <div className="text-[11px] opacity-80 mt-0.5">
-                                            Overwrite your entire local workspace with this backup.
+                                            {t('workspace.modeReplaceDesc')}
                                         </div>
                                     </button>
                                 </div>
@@ -2120,7 +2128,7 @@ export function WorkspaceManager() {
                                     onClick={() => setImportOpen(false)}
                                     className="px-3 py-1.5 rounded-md bg-surface border border-border hover:bg-surface-hover text-xs font-mono text-text-secondary cursor-pointer"
                                 >
-                                    Cancel
+                                    {t('common.cancel')}
                                 </button>
                                 <button
                                     type="button"
@@ -2129,8 +2137,8 @@ export function WorkspaceManager() {
                                     className="px-3.5 py-1.5 rounded-md bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-xs font-medium cursor-pointer"
                                 >
                                     {importMode === 'replace'
-                                        ? 'Replace Workspace'
-                                        : 'Merge Backup'}
+                                        ? t('workspace.confirmReplace')
+                                        : t('workspace.confirmMerge')}
                                 </button>
                             </div>
                         </div>

@@ -25,6 +25,8 @@ import {
 import { EmptyState } from './EmptyState';
 import { CopyCommandButton } from './CopyCommandButton';
 import { SkillInspector, type ExplorerVariant } from './SkillInspector';
+import { useLocale } from './LocaleProvider';
+import { getCategoryLabel } from '../lib/i18n';
 
 export type ExplorerViewMode = 'list' | 'cards' | 'split';
 export type ExplorerSortKey = 'rank' | 'downloads' | 'name';
@@ -82,7 +84,7 @@ function isEditableTarget(target: EventTarget | null): boolean {
 }
 
 function isCommandPaletteOpen(): boolean {
-    return Boolean(document.querySelector('[role="dialog"][aria-label="Command Palette"]'));
+    return Boolean(document.querySelector('[data-command-palette="true"]'));
 }
 
 export function SkillsExplorer({
@@ -96,6 +98,7 @@ export function SkillsExplorer({
     const searchParams = useSearchParams();
     const accent = VARIANT_ACCENT[variant];
     const workspace = useWorkspace();
+    const { locale, t } = useLocale();
 
     const [viewMode, setViewMode] = useState<ExplorerViewMode>(defaultView);
     const [searchQuery, setSearchQuery] = useState('');
@@ -338,8 +341,8 @@ export function SkillsExplorer({
                                 setSearchQuery(e.target.value);
                                 setActiveIndex(0);
                             }}
-                            placeholder="Filter by skill, owner, or repo..."
-                            aria-label="Filter skills"
+                            placeholder={t('explorer.filterPlaceholder')}
+                            aria-label={t('explorer.filterAria')}
                             className="w-full h-8 pl-8 pr-12 rounded-md bg-background border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none transition-colors"
                         />
                         {searchQuery ? (
@@ -350,7 +353,7 @@ export function SkillsExplorer({
                                     setActiveIndex(0);
                                     searchInputRef.current?.focus();
                                 }}
-                                aria-label="Clear filter text"
+                                aria-label={t('explorer.clearFilterAria')}
                                 className="absolute right-2 top-1/2 -translate-y-1/2 text-text-muted hover:text-text-primary cursor-pointer"
                             >
                                 <span className="material-icons-outlined text-[15px]" aria-hidden="true">
@@ -367,7 +370,7 @@ export function SkillsExplorer({
                     {/* Owner Filter Dropdown */}
                     <div className="flex items-center">
                         <label htmlFor={`owner-filter-${variant}`} className="sr-only">
-                            Filter by owner
+                            {t('explorer.filterByOwner')}
                         </label>
                         <select
                             id={`owner-filter-${variant}`}
@@ -376,10 +379,10 @@ export function SkillsExplorer({
                                 setSelectedOwner(e.target.value);
                                 setActiveIndex(0);
                             }}
-                            aria-label="Filter by owner"
+                            aria-label={t('explorer.filterByOwner')}
                             className="h-8 px-2.5 rounded-md bg-background border border-border hover:border-border-strong text-xs font-mono text-text-primary focus:outline-none focus:border-accent cursor-pointer"
                         >
-                            <option value="">All Owners ({ownerOptions.length})</option>
+                            <option value="">{t('explorer.allOwners', { count: ownerOptions.length })}</option>
                             {ownerOptions.map(({ owner, count }) => (
                                 <option key={owner} value={owner}>
                                     {owner} ({count})
@@ -391,7 +394,7 @@ export function SkillsExplorer({
                     {/* Sort Selector */}
                     <div className="flex items-center">
                         <label htmlFor={`sort-select-${variant}`} className="sr-only">
-                            Sort skills
+                            {t('explorer.sortSkills')}
                         </label>
                         <select
                             id={`sort-select-${variant}`}
@@ -400,12 +403,12 @@ export function SkillsExplorer({
                                 setSortBy(e.target.value as ExplorerSortKey);
                                 setActiveIndex(0);
                             }}
-                            aria-label="Sort skills"
+                            aria-label={t('explorer.sortSkills')}
                             className="h-8 px-2.5 rounded-md bg-background border border-border hover:border-border-strong text-xs font-mono text-text-primary focus:outline-none focus:border-accent cursor-pointer"
                         >
-                            <option value="rank">Sort: Rank</option>
-                            <option value="downloads">Sort: Downloads</option>
-                            <option value="name">Sort: Name (A–Z)</option>
+                            <option value="rank">{t('explorer.sortRank')}</option>
+                            <option value="downloads">{t('explorer.sortDownloads')}</option>
+                            <option value="name">{t('explorer.sortName')}</option>
                         </select>
                     </div>
 
@@ -414,12 +417,12 @@ export function SkillsExplorer({
                         <button
                             type="button"
                             onClick={handleResetFilters}
-                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-secondary hover:text-text-primary transition-colors cursor-pointer"
+                            className="inline-flex items-center gap-1.5 h-8 px-2.5 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-secondary hover:text-text-primary transition-colors cursor-pointer whitespace-nowrap"
                         >
                             <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                                 restart_alt
                             </span>
-                            <span>Reset</span>
+                            <span>{t('common.reset')}</span>
                             <span className="mono-num text-[10px] px-1 py-0.2 rounded bg-accent-soft text-accent border border-accent/25">
                                 {activeFilterCount}
                             </span>
@@ -429,14 +432,14 @@ export function SkillsExplorer({
                     {/* Multi-View Switcher */}
                     <div
                         role="group"
-                        aria-label="View mode"
+                        aria-label={t('explorer.viewModeAria')}
                         className="ml-auto inline-flex items-center rounded-md bg-background border border-border p-0.5 shrink-0"
                     >
                         {(
                             [
-                                { id: 'list', label: 'List', icon: 'view_list' },
-                                { id: 'cards', label: 'Cards', icon: 'grid_view' },
-                                { id: 'split', label: 'Split', icon: 'vertical_split' },
+                                { id: 'list', label: t('explorer.viewList'), icon: 'view_list' },
+                                { id: 'cards', label: t('explorer.viewCards'), icon: 'grid_view' },
+                                { id: 'split', label: t('explorer.viewSplit'), icon: 'vertical_split' },
                             ] as const
                         ).map((mode) => {
                             const active = viewMode === mode.id;
@@ -447,7 +450,7 @@ export function SkillsExplorer({
                                     onClick={() => setViewMode(mode.id)}
                                     aria-pressed={active}
                                     className={clsx(
-                                        'inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-mono transition-colors cursor-pointer',
+                                        'inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-mono transition-colors cursor-pointer whitespace-nowrap',
                                         active
                                             ? 'bg-surface-elevated text-text-primary border border-border-strong shadow-xs'
                                             : 'text-text-secondary hover:text-text-primary border border-transparent'
@@ -470,13 +473,13 @@ export function SkillsExplorer({
                         onClick={() => handleCategoryChange('')}
                         aria-pressed={selectedCategory === ''}
                         className={clsx(
-                            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border transition-colors shrink-0 cursor-pointer',
+                            'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border transition-colors shrink-0 cursor-pointer whitespace-nowrap',
                             selectedCategory === ''
                                 ? 'bg-accent-soft border-accent/40 text-accent font-medium'
                                 : 'bg-surface border-border text-text-secondary hover:border-border-strong hover:text-text-primary'
                         )}
                     >
-                        <span>All</span>
+                        <span>{t('common.all')}</span>
                         <span className="mono-num text-[11px] opacity-75">{skills.length}</span>
                     </button>
 
@@ -490,7 +493,7 @@ export function SkillsExplorer({
                                 onClick={() => handleCategoryChange(active ? '' : category.key)}
                                 aria-pressed={active}
                                 className={clsx(
-                                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border transition-colors shrink-0 cursor-pointer',
+                                    'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono border transition-colors shrink-0 cursor-pointer whitespace-nowrap',
                                     active
                                         ? 'bg-accent-soft border-accent/40 text-accent font-medium'
                                         : 'bg-surface border-border text-text-secondary hover:border-border-strong hover:text-text-primary'
@@ -499,7 +502,7 @@ export function SkillsExplorer({
                                 <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                     {category.icon}
                                 </span>
-                                <span>{category.label}</span>
+                                <span>{getCategoryLabel(locale, category.key, category.label)}</span>
                                 <span className="mono-num text-[11px] opacity-75">{count}</span>
                             </button>
                         );
@@ -513,8 +516,8 @@ export function SkillsExplorer({
                     <div className="flex-1 overflow-y-auto p-6 flex items-center justify-center">
                         <EmptyState
                             icon="search_off"
-                            title="No matching skills"
-                            description="No skills in this view match your current search query or filter criteria."
+                            title={t('explorer.emptyTitle')}
+                            description={t('explorer.emptyDescription')}
                             action={
                                 activeFilterCount > 0 ? (
                                     <button
@@ -525,7 +528,7 @@ export function SkillsExplorer({
                                         <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                             restart_alt
                                         </span>
-                                        Reset Filters
+                                        {t('common.resetFilters')}
                                     </button>
                                 ) : undefined
                             }
@@ -537,7 +540,7 @@ export function SkillsExplorer({
                         <div
                             ref={listContainerRef}
                             role="listbox"
-                            aria-label="Skills list"
+                            aria-label={t('explorer.skillsListAria')}
                             className="overflow-y-auto divide-y divide-border min-h-0"
                         >
                             {filteredSkills.map((skill, index) => {
@@ -589,34 +592,34 @@ export function SkillsExplorer({
                                                 </span>
                                                 {meta.status === 'installed' && (
                                                     <span
-                                                        title="Installed"
+                                                        title={t('explorer.statusInstalled')}
                                                         className="material-icons-outlined text-[13px] text-status-emerald shrink-0"
-                                                        aria-label="Installed"
+                                                        aria-label={t('explorer.statusInstalled')}
                                                     >
                                                         check_circle
                                                     </span>
                                                 )}
                                                 {meta.status === 'pinned' && (
                                                     <span
-                                                        title="Pinned"
+                                                        title={t('explorer.statusPinned')}
                                                         className="material-icons-outlined text-[13px] text-accent shrink-0"
-                                                        aria-label="Pinned"
+                                                        aria-label={t('explorer.statusPinned')}
                                                     >
                                                         push_pin
                                                     </span>
                                                 )}
                                                 {hasNote && (
                                                     <span
-                                                        title="Has personal note"
+                                                        title={t('explorer.hasNote')}
                                                         className="material-icons-outlined text-[13px] text-text-muted shrink-0"
-                                                        aria-label="Has personal note"
+                                                        aria-label={t('explorer.hasNote')}
                                                     >
                                                         sticky_note_2
                                                     </span>
                                                 )}
                                                 {categories[0] && (
                                                     <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded bg-background border border-border text-[10px] font-mono text-text-muted shrink-0">
-                                                        {categories[0].label}
+                                                        {getCategoryLabel(locale, categories[0].key, categories[0].label)}
                                                     </span>
                                                 )}
                                             </div>
@@ -636,10 +639,10 @@ export function SkillsExplorer({
                                             aria-pressed={isFavorited}
                                             aria-label={
                                                 isFavorited
-                                                    ? `Remove ${skill.name} from favorites`
-                                                    : `Add ${skill.name} to favorites`
+                                                    ? t('explorer.removeSkillFromFavoritesAria', { name: skill.name })
+                                                    : t('explorer.addSkillToFavoritesAria', { name: skill.name })
                                             }
-                                            title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                            title={isFavorited ? t('explorer.removeFromFavorites') : t('explorer.addToFavorites')}
                                             className={clsx(
                                                 'inline-flex items-center justify-center p-1 rounded border transition-colors cursor-pointer shrink-0',
                                                 isFavorited
@@ -727,7 +730,7 @@ export function SkillsExplorer({
                                                         </h3>
                                                         {meta.status === 'installed' && (
                                                             <span
-                                                                title="Installed"
+                                                                title={t('explorer.statusInstalled')}
                                                                 className="material-icons-outlined text-[13px] text-status-emerald shrink-0"
                                                             >
                                                                 check_circle
@@ -735,7 +738,7 @@ export function SkillsExplorer({
                                                         )}
                                                         {meta.status === 'pinned' && (
                                                             <span
-                                                                title="Pinned"
+                                                                title={t('explorer.statusPinned')}
                                                                 className="material-icons-outlined text-[13px] text-accent shrink-0"
                                                             >
                                                                 push_pin
@@ -743,7 +746,7 @@ export function SkillsExplorer({
                                                         )}
                                                         {hasNote && (
                                                             <span
-                                                                title="Has personal note"
+                                                                title={t('explorer.hasNote')}
                                                                 className="material-icons-outlined text-[13px] text-text-muted shrink-0"
                                                             >
                                                                 sticky_note_2
@@ -776,7 +779,7 @@ export function SkillsExplorer({
                                                             key={cat.key}
                                                             className="px-1.5 py-0.5 rounded bg-background border border-border text-[10px] font-mono text-text-muted"
                                                         >
-                                                            {cat.label}
+                                                            {getCategoryLabel(locale, cat.key, cat.label)}
                                                         </span>
                                                     ))}
                                                 </div>
@@ -800,10 +803,10 @@ export function SkillsExplorer({
                                                     aria-pressed={isFavorited}
                                                     aria-label={
                                                         isFavorited
-                                                            ? `Remove ${skill.name} from favorites`
-                                                            : `Add ${skill.name} to favorites`
+                                                            ? t('explorer.removeSkillFromFavoritesAria', { name: skill.name })
+                                                            : t('explorer.addSkillToFavoritesAria', { name: skill.name })
                                                     }
-                                                    title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                                    title={isFavorited ? t('explorer.removeFromFavorites') : t('explorer.addToFavorites')}
                                                     className={clsx(
                                                         'inline-flex items-center justify-center p-1 rounded border transition-colors cursor-pointer shrink-0',
                                                         isFavorited
@@ -817,10 +820,10 @@ export function SkillsExplorer({
                                                 </button>
                                                 <CopyCommandButton command={getSkillInstallCommand(skill)} />
                                                 <span
-                                                    className="inline-flex items-center gap-0.5 text-[11px] font-mono text-text-muted group-hover:text-text-primary transition-colors"
+                                                    className="inline-flex items-center gap-0.5 text-[11px] font-mono text-text-muted group-hover:text-text-primary transition-colors whitespace-nowrap"
                                                     aria-hidden="true"
                                                 >
-                                                    <span>Inspect</span>
+                                                    <span>{t('explorer.inspect')}</span>
                                                     <span className="material-icons-outlined text-[14px]">
                                                         chevron_right
                                                     </span>
@@ -837,15 +840,15 @@ export function SkillsExplorer({
                     <div ref={listContainerRef} className="flex-1 overflow-y-auto min-h-0">
                         {/* Sticky Table Header */}
                         <div className="sticky top-0 z-10 grid grid-cols-[48px_minmax(0,1fr)_auto] md:grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_140px_92px_118px] gap-3 items-center px-4 py-1.5 border-b border-border bg-chrome text-text-muted mono-label">
-                            <span className="text-right">Rank</span>
-                            <span>Skill</span>
-                            <span className="hidden md:block">Repository</span>
-                            <span className="hidden lg:block">Category</span>
-                            <span className="hidden md:block text-right">Downloads</span>
-                            <span className="text-right">Actions</span>
+                            <span className="text-right">{t('explorer.colRank')}</span>
+                            <span>{t('explorer.colSkill')}</span>
+                            <span className="hidden md:block">{t('explorer.colRepository')}</span>
+                            <span className="hidden lg:block">{t('explorer.colCategory')}</span>
+                            <span className="hidden md:block text-right">{t('explorer.colDownloads')}</span>
+                            <span className="text-right">{t('explorer.colActions')}</span>
                         </div>
 
-                        <div role="listbox" aria-label="Skills table" className="divide-y divide-border/70">
+                        <div role="listbox" aria-label={t('explorer.skillsTableAria')} className="divide-y divide-border/70">
                             {filteredSkills.map((skill, index) => {
                                 const slug = formatSkillSlug(skill);
                                 const skillKey = normalizeSkillKey(skill);
@@ -903,31 +906,31 @@ export function SkillsExplorer({
                                                 </span>
                                                 {meta.status === 'installed' && (
                                                     <span
-                                                        title="Installed"
-                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-status-emerald-soft border border-status-emerald-border text-[10px] font-mono text-status-emerald shrink-0"
+                                                        title={t('explorer.statusInstalled')}
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-status-emerald-soft border border-status-emerald-border text-[10px] font-mono text-status-emerald shrink-0 whitespace-nowrap"
                                                     >
                                                         <span className="material-icons-outlined text-[11px]" aria-hidden="true">
                                                             check_circle
                                                         </span>
-                                                        <span className="hidden xl:inline">Installed</span>
+                                                        <span className="hidden xl:inline">{t('explorer.statusInstalled')}</span>
                                                     </span>
                                                 )}
                                                 {meta.status === 'pinned' && (
                                                     <span
-                                                        title="Pinned"
-                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-accent-soft border border-accent/30 text-[10px] font-mono text-accent shrink-0"
+                                                        title={t('explorer.statusPinned')}
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-accent-soft border border-accent/30 text-[10px] font-mono text-accent shrink-0 whitespace-nowrap"
                                                     >
                                                         <span className="material-icons-outlined text-[11px]" aria-hidden="true">
                                                             push_pin
                                                         </span>
-                                                        <span className="hidden xl:inline">Pinned</span>
+                                                        <span className="hidden xl:inline">{t('explorer.statusPinned')}</span>
                                                     </span>
                                                 )}
                                                 {hasNote && (
                                                     <span
-                                                        title="Has personal note"
+                                                        title={t('explorer.hasNote')}
                                                         className="material-icons-outlined text-[13px] text-text-muted shrink-0"
-                                                        aria-label="Has personal note"
+                                                        aria-label={t('explorer.hasNote')}
                                                     >
                                                         sticky_note_2
                                                     </span>
@@ -950,7 +953,7 @@ export function SkillsExplorer({
                                                     <span className="material-icons-outlined text-[12px] text-text-muted shrink-0" aria-hidden="true">
                                                         {primaryCategory.icon}
                                                     </span>
-                                                    <span className="truncate">{primaryCategory.label}</span>
+                                                    <span className="truncate">{getCategoryLabel(locale, primaryCategory.key, primaryCategory.label)}</span>
                                                 </span>
                                             ) : (
                                                 <span className="text-[11px] font-mono text-text-muted">—</span>
@@ -973,10 +976,10 @@ export function SkillsExplorer({
                                                 aria-pressed={isFavorited}
                                                 aria-label={
                                                     isFavorited
-                                                        ? `Remove ${skill.name} from favorites`
-                                                        : `Add ${skill.name} to favorites`
+                                                        ? t('explorer.removeSkillFromFavoritesAria', { name: skill.name })
+                                                        : t('explorer.addSkillToFavoritesAria', { name: skill.name })
                                                 }
-                                                title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                                title={isFavorited ? t('explorer.removeFromFavorites') : t('explorer.addToFavorites')}
                                                 className={clsx(
                                                     'inline-flex items-center justify-center p-1 rounded border transition-colors cursor-pointer',
                                                     isFavorited
@@ -995,8 +998,8 @@ export function SkillsExplorer({
                                                     e.stopPropagation();
                                                     handleSelectSkill(skill, index);
                                                 }}
-                                                aria-label={`Inspect ${skill.name}`}
-                                                title="Inspect skill"
+                                                aria-label={t('explorer.inspectSkillAria', { name: skill.name })}
+                                                title={t('explorer.inspectSkill')}
                                                 className="inline-flex items-center justify-center p-1 rounded border border-border bg-background/70 hover:border-border-strong hover:bg-surface-hover text-text-muted hover:text-text-primary transition-colors cursor-pointer"
                                             >
                                                 <span className="material-icons-outlined text-[14px]" aria-hidden="true">
@@ -1028,23 +1031,23 @@ export function SkillsExplorer({
                     <span className="inline-flex items-center gap-1">
                         <kbd className="kbd-chip">j</kbd>
                         <kbd className="kbd-chip">k</kbd>
-                        <span>Navigate</span>
+                        <span>{t('explorer.footerNavigate')}</span>
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <kbd className="kbd-chip">↵</kbd>
-                        <span>{viewMode === 'split' ? 'Open Detail' : 'Inspect / Open'}</span>
+                        <span>{viewMode === 'split' ? t('explorer.footerOpenDetail') : t('explorer.footerInspectOrOpen')}</span>
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <kbd className="kbd-chip">/</kbd>
-                        <span>Filter</span>
+                        <span>{t('explorer.footerFilter')}</span>
                     </span>
                     <span className="inline-flex items-center gap-1">
                         <kbd className="kbd-chip">ESC</kbd>
-                        <span>Close</span>
+                        <span>{t('explorer.footerClose')}</span>
                     </span>
                 </div>
                 <div className="mono-num text-text-secondary">
-                    {filteredSkills.length} of {skills.length} skills
+                    {t('explorer.footerCount', { filtered: filteredSkills.length, total: skills.length })}
                 </div>
             </footer>
         </div>

@@ -5,7 +5,9 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import { GIST_FILENAME } from '../lib/gist-sync';
+import type { Locale, TranslationKey, TranslationParams } from '../lib/i18n';
 import { useCloudSync } from './CloudSyncProvider';
+import { useLocale } from './LocaleProvider';
 
 function GitHubMark({ className = 'w-3.5 h-3.5' }: { className?: string }) {
     return (
@@ -20,25 +22,29 @@ function GitHubMark({ className = 'w-3.5 h-3.5' }: { className?: string }) {
     );
 }
 
-function formatSyncTime(iso: string | null): string {
-    if (!iso) return 'Ready';
+function formatSyncTime(
+    iso: string | null,
+    t: (key: TranslationKey, params?: TranslationParams) => string,
+    locale: Locale
+): string {
+    if (!iso) return t('cloudSync.ready');
     const ms = Date.parse(iso);
-    if (Number.isNaN(ms)) return 'Synced';
+    if (Number.isNaN(ms)) return t('cloudSync.statusSynced');
     const diffSec = Math.max(0, Math.floor((Date.now() - ms) / 1000));
-    if (diffSec < 60) return 'just now';
+    if (diffSec < 60) return t('sync.justNow');
     const diffMin = Math.floor(diffSec / 60);
-    if (diffMin < 60) return `${diffMin}m ago`;
+    if (diffMin < 60) return t('sync.minutesAgo', { count: diffMin });
     const diffHr = Math.floor(diffMin / 60);
-    if (diffHr < 24) return `${diffHr}h ago`;
-    return new Date(ms).toLocaleDateString();
+    if (diffHr < 24) return t('sync.hoursAgo', { count: diffHr });
+    return new Date(ms).toLocaleDateString(locale === 'zh' ? 'zh-CN' : 'en-US');
 }
 
-const AUTH_ERROR_MESSAGES: Record<string, string> = {
-    not_configured: 'GitHub OAuth is not configured on this server. Running in local-only mode.',
-    access_denied: 'GitHub sign-in was cancelled. Your workspace remains safely stored locally.',
-    invalid_state: 'OAuth verification failed (invalid or expired state). Please try signing in again.',
-    missing_code: 'GitHub did not return an authorization code. Please try again.',
-    oauth_failed: 'Failed to complete GitHub sign-in. Please verify OAuth credentials and retry.',
+const AUTH_ERROR_KEYS: Record<string, TranslationKey> = {
+    not_configured: 'cloudSync.authErrorNotConfigured',
+    access_denied: 'cloudSync.authErrorAccessDenied',
+    invalid_state: 'cloudSync.authErrorInvalidState',
+    missing_code: 'cloudSync.authErrorMissingCode',
+    oauth_failed: 'cloudSync.authErrorOauthFailed',
 };
 
 function buildLoginHref(returnTo: string): string {
@@ -50,6 +56,7 @@ function buildLoginHref(returnTo: string): string {
  */
 export function SyncAccountMenu() {
     const pathname = usePathname();
+    const { locale, t } = useLocale();
     const {
         configured,
         authenticated,
@@ -100,7 +107,7 @@ export function SyncAccountMenu() {
         return (
             <div
                 className="h-7 w-20 rounded-md bg-surface border border-border animate-pulse"
-                aria-label="Checking cloud sync session"
+                aria-label={t('cloudSync.checkingSessionAria')}
             />
         );
     }
@@ -111,11 +118,11 @@ export function SyncAccountMenu() {
             <button
                 type="button"
                 onClick={handleSignInClick}
-                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-primary transition-colors cursor-pointer"
-                title="Sign in with GitHub for Private Gist auto-sync"
+                className="inline-flex items-center gap-1.5 h-7 px-2.5 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-primary transition-colors cursor-pointer whitespace-nowrap"
+                title={t('cloudSync.signInTitle')}
             >
                 <GitHubMark className="w-3.5 h-3.5 shrink-0" />
-                <span className="hidden md:inline">Sign in</span>
+                <span className="hidden md:inline">{t('cloudSync.signInShort')}</span>
             </button>
         );
     }
@@ -132,12 +139,12 @@ export function SyncAccountMenu() {
 
     const statusShortLabel =
         syncStatus === 'unconfigured'
-            ? 'Local only'
+            ? t('cloudSync.localOnly')
             : syncStatus === 'syncing'
-                ? 'Syncing…'
+                ? t('cloudSync.statusSyncing')
                 : syncStatus === 'error'
-                    ? 'Sync error'
-                    : 'Synced';
+                    ? t('cloudSync.statusError')
+                    : t('cloudSync.statusSynced');
 
     return (
         <div ref={containerRef} className="relative">
@@ -148,13 +155,13 @@ export function SyncAccountMenu() {
                 aria-haspopup="menu"
                 title={
                     syncStatus === 'unconfigured'
-                        ? 'Local only / 未配置云端同步'
+                        ? t('cloudSync.localOnlyTitle')
                         : authenticated && user
                             ? `@${user.login} · ${statusShortLabel}`
                             : statusShortLabel
                 }
                 className={clsx(
-                    'inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-mono transition-colors cursor-pointer',
+                    'inline-flex items-center gap-1.5 h-7 px-2 rounded-md border text-xs font-mono transition-colors cursor-pointer whitespace-nowrap',
                     syncStatus === 'error'
                         ? 'bg-status-red-soft border-status-red-border text-status-red'
                         : 'bg-surface border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary'
@@ -219,7 +226,7 @@ export function SyncAccountMenu() {
                                 </div>
                                 <span
                                     className={clsx(
-                                        'px-1.5 py-0.5 rounded border text-[10px] font-mono shrink-0',
+                                        'px-1.5 py-0.5 rounded border text-[10px] font-mono shrink-0 whitespace-nowrap',
                                         syncStatus === 'synced'
                                             ? 'bg-status-emerald-soft border-status-emerald-border text-status-emerald'
                                             : syncStatus === 'syncing'
@@ -233,8 +240,8 @@ export function SyncAccountMenu() {
 
                             <div className="px-3 py-2.5 space-y-2 border-b border-border text-[11px]">
                                 <div className="flex items-center justify-between gap-2 font-mono text-text-secondary">
-                                    <span>Private Gist</span>
-                                    <span className="text-text-muted">{formatSyncTime(lastSyncedAt)}</span>
+                                    <span>{t('cloudSync.privateGist')}</span>
+                                    <span className="text-text-muted">{formatSyncTime(lastSyncedAt, t, locale)}</span>
                                 </div>
                                 <div className="text-[11px] font-mono text-text-muted truncate" title={GIST_FILENAME}>
                                     {GIST_FILENAME}
@@ -251,7 +258,7 @@ export function SyncAccountMenu() {
                                         rel="noopener noreferrer"
                                         className="inline-flex items-center gap-1 text-[11px] font-mono text-accent hover:underline"
                                     >
-                                        <span>View Private Gist</span>
+                                        <span>{t('cloudSync.viewPrivateGist')}</span>
                                         <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                                             open_in_new
                                         </span>
@@ -277,7 +284,7 @@ export function SyncAccountMenu() {
                                     >
                                         sync
                                     </span>
-                                    <span>{syncStatus === 'error' ? 'Retry Sync' : 'Sync Now'}</span>
+                                    <span>{syncStatus === 'error' ? t('cloudSync.retrySync') : t('cloudSync.syncNow')}</span>
                                 </button>
 
                                 <Link
@@ -288,7 +295,7 @@ export function SyncAccountMenu() {
                                     <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                         workspaces
                                     </span>
-                                    <span>My Workspace</span>
+                                    <span>{t('nav.myWorkspace')}</span>
                                 </Link>
 
                                 <button
@@ -302,30 +309,32 @@ export function SyncAccountMenu() {
                                     <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                                         logout
                                     </span>
-                                    <span>Sign out</span>
+                                    <span>{t('cloudSync.signOut')}</span>
                                 </button>
                             </div>
                         </>
                     ) : (
                         <div className="p-3 space-y-2.5">
                             <div className="flex items-center justify-between gap-2">
-                                <span className="mono-label text-text-secondary">Cloud Sync</span>
-                                <span className="px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-mono text-text-muted">
-                                    Local only
+                                <span className="mono-label text-text-secondary">{t('cloudSync.title')}</span>
+                                <span className="px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-mono text-text-muted whitespace-nowrap">
+                                    {t('cloudSync.localOnly')}
                                 </span>
                             </div>
                             <p className="text-xs text-text-secondary leading-relaxed">
-                                Local only / 未配置云端同步. Workspace data is saved locally in your browser.
-                                Configure <code className="font-mono text-text-primary">GITHUB_CLIENT_ID</code>,{' '}
-                                <code className="font-mono text-text-primary">GITHUB_CLIENT_SECRET</code>, and{' '}
-                                <code className="font-mono text-text-primary">AUTH_SECRET</code> to enable Private Gist auto-sync.
+                                {t('cloudSync.unconfiguredDescPrefix')}
+                                <code className="font-mono text-text-primary">GITHUB_CLIENT_ID</code>,{' '}
+                                <code className="font-mono text-text-primary">GITHUB_CLIENT_SECRET</code>
+                                {t('cloudSync.unconfiguredDescAnd')}
+                                <code className="font-mono text-text-primary">AUTH_SECRET</code>
+                                {t('cloudSync.unconfiguredDescSuffix')}
                             </p>
                             <Link
                                 href="/workspace"
                                 onClick={() => setMenuOpen(false)}
                                 className="inline-flex items-center gap-1.5 text-xs font-mono text-accent hover:underline"
                             >
-                                <span>Manage local workspace & backups →</span>
+                                <span>{t('cloudSync.manageLocalLink')}</span>
                             </Link>
                         </div>
                     )}
@@ -340,6 +349,7 @@ export function SyncAccountMenu() {
  */
 export function WorkspaceCloudSyncBar() {
     const searchParams = useSearchParams();
+    const { locale, t } = useLocale();
     const authErrorCode = searchParams.get('auth_error');
     const [dismissedError, setDismissedError] = useState<string | null>(null);
 
@@ -357,11 +367,11 @@ export function WorkspaceCloudSyncBar() {
 
     const visibleAuthError =
         authErrorCode && authErrorCode !== dismissedError
-            ? AUTH_ERROR_MESSAGES[authErrorCode] || 'GitHub authentication failed. Please try again.'
+            ? t(AUTH_ERROR_KEYS[authErrorCode] ?? 'cloudSync.authErrorFallback')
             : null;
 
     return (
-        <section aria-label="Cloud Sync Status" className="space-y-2">
+        <section aria-label={t('cloudSync.statusBarAria')} className="space-y-2">
             {visibleAuthError && (
                 <div
                     role="alert"
@@ -376,7 +386,7 @@ export function WorkspaceCloudSyncBar() {
                     <button
                         type="button"
                         onClick={() => setDismissedError(authErrorCode)}
-                        aria-label="Dismiss authentication message"
+                        aria-label={t('cloudSync.dismissAuthErrorAria')}
                         className="opacity-80 hover:opacity-100 cursor-pointer shrink-0"
                     >
                         <span className="material-icons-outlined text-[15px]" aria-hidden="true">
@@ -390,7 +400,7 @@ export function WorkspaceCloudSyncBar() {
                 {syncStatus === 'loading' ? (
                     <div className="flex items-center gap-2 text-xs font-mono text-text-muted">
                         <span className="h-2 w-2 rounded-full bg-text-muted animate-pulse" aria-hidden="true" />
-                        <span>Checking GitHub Gist sync status…</span>
+                        <span>{t('cloudSync.checkingStatus')}</span>
                     </div>
                 ) : !configured ? (
                     <>
@@ -404,14 +414,14 @@ export function WorkspaceCloudSyncBar() {
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-xs font-semibold text-text-primary">
-                                        Local Storage Mode
+                                        {t('cloudSync.localModeTitle')}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-mono text-text-muted">
-                                        Local only / 未配置云端同步
+                                    <span className="px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-mono text-text-muted whitespace-nowrap">
+                                        {t('cloudSync.unconfiguredBadge')}
                                     </span>
                                 </div>
                                 <p className="text-[11px] text-text-secondary mt-0.5">
-                                    Workspace changes persist in browser localStorage. Set GitHub OAuth env vars to enable Private Gist auto-sync.
+                                    {t('cloudSync.localModeDesc')}
                                 </p>
                             </div>
                         </div>
@@ -428,23 +438,23 @@ export function WorkspaceCloudSyncBar() {
                             <div className="min-w-0">
                                 <div className="flex flex-wrap items-center gap-2">
                                     <span className="text-xs font-semibold text-text-primary">
-                                        GitHub Private Gist Sync
+                                        {t('cloudSync.gistSyncTitle')}
                                     </span>
-                                    <span className="px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-mono text-text-muted">
-                                        Local only
+                                    <span className="px-1.5 py-0.5 rounded border border-border bg-background text-[10px] font-mono text-text-muted whitespace-nowrap">
+                                        {t('cloudSync.localOnly')}
                                     </span>
                                 </div>
                                 <p className="text-[11px] text-text-secondary mt-0.5">
-                                    Sign in with GitHub to auto-sync favorites, custom skills, stacks, and notes to a private Gist ({GIST_FILENAME}).
+                                    {t('cloudSync.signInPrompt', { filename: GIST_FILENAME })}
                                 </p>
                             </div>
                         </div>
                         <a
                             href={buildLoginHref('/workspace')}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-mono font-medium transition-colors shrink-0"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-mono font-medium transition-colors shrink-0 whitespace-nowrap"
                         >
                             <GitHubMark className="w-3.5 h-3.5 shrink-0" />
-                            <span>Sign in with GitHub</span>
+                            <span>{t('cloudSync.signInWithGitHub')}</span>
                         </a>
                     </>
                 ) : (
@@ -475,7 +485,7 @@ export function WorkspaceCloudSyncBar() {
                                     </span>
                                     <span
                                         className={clsx(
-                                            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono',
+                                            'inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[10px] font-mono whitespace-nowrap',
                                             syncStatus === 'synced'
                                                 ? 'bg-status-emerald-soft border-status-emerald-border text-status-emerald'
                                                 : syncStatus === 'syncing'
@@ -496,10 +506,12 @@ export function WorkspaceCloudSyncBar() {
                                         />
                                         <span>
                                             {syncStatus === 'syncing'
-                                                ? 'Syncing…'
+                                                ? t('cloudSync.statusSyncing')
                                                 : syncStatus === 'error'
-                                                    ? 'Sync Error'
-                                                    : `Synced · ${formatSyncTime(lastSyncedAt)}`}
+                                                    ? t('cloudSync.statusError')
+                                                    : t('cloudSync.syncedAt', {
+                                                        time: formatSyncTime(lastSyncedAt, t, locale),
+                                                    })}
                                         </span>
                                     </span>
                                 </div>
@@ -508,7 +520,7 @@ export function WorkspaceCloudSyncBar() {
                                         <span className="text-status-red">{error}</span>
                                     ) : (
                                         <>
-                                            <span>Private Gist: {GIST_FILENAME}</span>
+                                            <span>{t('cloudSync.privateGistFile', { filename: GIST_FILENAME })}</span>
                                             {gistUrl && (
                                                 <a
                                                     href={gistUrl}
@@ -516,7 +528,7 @@ export function WorkspaceCloudSyncBar() {
                                                     rel="noopener noreferrer"
                                                     className="text-accent hover:underline inline-flex items-center gap-0.5"
                                                 >
-                                                    <span>Open</span>
+                                                    <span>{t('common.open')}</span>
                                                     <span className="material-icons-outlined text-[12px]" aria-hidden="true">
                                                         open_in_new
                                                     </span>
@@ -536,7 +548,7 @@ export function WorkspaceCloudSyncBar() {
                                     void syncNow();
                                 }}
                                 className={clsx(
-                                    'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md border transition-colors disabled:opacity-50 cursor-pointer',
+                                    'inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md border transition-colors disabled:opacity-50 cursor-pointer whitespace-nowrap',
                                     syncStatus === 'error'
                                         ? 'bg-status-red-soft border-status-red-border text-status-red hover:opacity-90'
                                         : 'bg-surface border-border hover:border-border-strong hover:bg-surface-hover text-text-primary'
@@ -551,7 +563,7 @@ export function WorkspaceCloudSyncBar() {
                                 >
                                     sync
                                 </span>
-                                <span>{syncStatus === 'error' ? 'Retry' : 'Sync Now'}</span>
+                                <span>{syncStatus === 'error' ? t('cloudSync.retry') : t('cloudSync.syncNow')}</span>
                             </button>
 
                             <button
@@ -559,12 +571,12 @@ export function WorkspaceCloudSyncBar() {
                                 onClick={() => {
                                     void signOut();
                                 }}
-                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md bg-surface border border-border hover:border-status-red-border hover:bg-status-red-soft text-text-secondary hover:text-status-red transition-colors cursor-pointer"
+                                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-mono rounded-md bg-surface border border-border hover:border-status-red-border hover:bg-status-red-soft text-text-secondary hover:text-status-red transition-colors cursor-pointer whitespace-nowrap"
                             >
                                 <span className="material-icons-outlined text-[14px]" aria-hidden="true">
                                     logout
                                 </span>
-                                <span>Sign out</span>
+                                <span>{t('cloudSync.signOut')}</span>
                             </button>
                         </div>
                     </>

@@ -1,6 +1,7 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useLocale } from './LocaleProvider';
 
 interface TagCloudProps {
     skillNames: string[];
@@ -33,6 +34,7 @@ const TAG_COLORS = [
 ];
 
 export function TagCloud({ skillNames }: TagCloudProps) {
+    const { t } = useLocale();
     const tags = useMemo(() => {
         const counts = extractKeywords(skillNames);
         return Array.from(counts.entries())
@@ -48,8 +50,8 @@ export function TagCloud({ skillNames }: TagCloudProps) {
     return (
         <div className="tech-card p-4 rounded-md">
             <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-semibold text-text-primary">Skill Keywords</h3>
-                <span className="mono-label text-text-muted">TAG CLOUD</span>
+                <h3 className="text-xs font-semibold text-text-primary">{t('tagCloud.title')}</h3>
+                <span className="mono-label text-text-muted">{t('tagCloud.badge')}</span>
             </div>
             <div className="flex flex-wrap gap-2 items-center justify-center py-2">
                 {tags.map(([word, count], i) => {
@@ -61,7 +63,7 @@ export function TagCloud({ skillNames }: TagCloudProps) {
                             key={word}
                             className={`font-mono cursor-default transition-all duration-200 hover:scale-110 ${TAG_COLORS[i % TAG_COLORS.length]}`}
                             style={{ fontSize: `${fontSize}rem`, opacity }}
-                            title={`${count} skills`}
+                            title={t('common.skillsCount', { count })}
                         >
                             {word}
                         </span>

@@ -5,7 +5,9 @@ import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { getSkillHref, parseSkillSlug } from '../lib/skill-slug';
 import { SKILL_CATEGORIES } from '../lib/categories';
+import { getCategoryDescription, getCategoryLabel } from '../lib/i18n';
 import { useTheme } from './ThemeProvider';
+import { useLocale } from './LocaleProvider';
 
 interface SearchSkillResult {
     id: string;
@@ -13,9 +15,11 @@ interface SearchSkillResult {
     installs?: number;
 }
 
+type PaletteGroupKey = 'Skills' | 'Navigation' | 'Actions' | 'Categories';
+
 interface PaletteItem {
     id: string;
-    group: 'Skills' | 'Navigation' | 'Actions' | 'Categories';
+    group: PaletteGroupKey;
     title: string;
     subtitle?: string;
     icon: string;
@@ -38,6 +42,7 @@ function CommandPaletteDialog({
 }: Omit<CommandPaletteProps, 'isOpen'>) {
     const router = useRouter();
     const { theme, toggleTheme } = useTheme();
+    const { locale, toggleLocale, t } = useLocale();
     const [query, setQuery] = useState('');
     const [skills, setSkills] = useState<SearchSkillResult[]>([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -96,64 +101,80 @@ function CommandPaletteDialog({
             {
                 id: 'nav-dashboard',
                 group: 'Navigation',
-                title: 'Dashboard',
-                subtitle: 'Overview metrics, top skills, and distributions',
+                title: t('nav.dashboard'),
+                subtitle: t('palette.navDashboardSub'),
                 icon: 'dashboard',
                 badge: '/',
-                keywords: 'home overview stats metrics',
+                keywords: 'home overview stats metrics dashboard 仪表盘 首页 概览',
                 onSelect: () => navigate('/'),
             },
             {
                 id: 'nav-all',
                 group: 'Navigation',
-                title: 'All Skills',
-                subtitle: 'Browse the full skills catalog',
+                title: t('nav.allSkills'),
+                subtitle: t('palette.navAllSub'),
                 icon: 'apps',
                 badge: '/all',
-                keywords: 'catalog directory list browse',
+                keywords: 'catalog directory list browse all skills 全部 目录 浏览',
                 onSelect: () => navigate('/all'),
             },
             {
                 id: 'nav-trending',
                 group: 'Navigation',
-                title: 'Trending (24h)',
-                subtitle: 'Fastest rising skills in the last 24 hours',
+                title: t('nav.trending'),
+                subtitle: t('palette.navTrendingSub'),
                 icon: 'trending_up',
                 badge: '/trending',
-                keywords: 'rising popular 24h',
+                keywords: 'rising popular 24h trending 趋势 上升',
                 onSelect: () => navigate('/trending'),
             },
             {
                 id: 'nav-hot',
                 group: 'Navigation',
-                title: 'Hot Skills',
-                subtitle: 'High-momentum community favorites',
+                title: t('nav.hotSkills'),
+                subtitle: t('palette.navHotSub'),
                 icon: 'local_fire_department',
                 badge: '/hot',
-                keywords: 'fire popular top',
+                keywords: 'fire popular top hot 热门 排行',
                 onSelect: () => navigate('/hot'),
             },
             {
                 id: 'nav-workspace',
                 group: 'Navigation',
-                title: 'My Workspace',
-                subtitle: 'Favorites, custom skills, and skill stacks',
+                title: t('nav.myWorkspace'),
+                subtitle: t('palette.navWorkspaceSub'),
                 icon: 'workspaces',
                 badge: '/workspace',
-                keywords: 'favorites custom stacks saved',
+                keywords: 'favorites custom stacks saved workspace 工作区 收藏 自定义',
                 onSelect: () => navigate('/workspace'),
             },
         ];
 
+        const currentThemeName = theme === 'dark' ? t('theme.cursorDark') : t('theme.softLight');
+        const currentLocaleName = locale === 'zh' ? t('locale.zhName') : t('locale.enName');
+
         const actionItems: PaletteItem[] = [
+            {
+                id: 'action-toggle-locale',
+                group: 'Actions',
+                title: locale === 'zh' ? t('locale.switchToEn') : t('locale.switchToZh'),
+                subtitle: t('locale.currentLabel', { language: currentLocaleName }),
+                icon: 'translate',
+                badge: t('palette.actionLocaleBadge'),
+                keywords: 'language locale i18n chinese english zh en 语言 中文 英文 切换',
+                onSelect: () => {
+                    toggleLocale();
+                    onClose();
+                },
+            },
             {
                 id: 'action-toggle-theme',
                 group: 'Actions',
-                title: theme === 'dark' ? 'Switch to Soft Light Theme' : 'Switch to Cursor Dark Theme',
-                subtitle: `Current theme: ${theme === 'dark' ? 'Cursor Dark' : 'Soft Light'}`,
+                title: theme === 'dark' ? t('theme.switchToLight') : t('theme.switchToDark'),
+                subtitle: currentThemeName,
                 icon: theme === 'dark' ? 'light_mode' : 'dark_mode',
-                badge: 'Theme',
-                keywords: 'theme dark light appearance color mode',
+                badge: t('palette.actionThemeBadge'),
+                keywords: 'theme dark light appearance color mode 主题 深色 暗色 浅色 亮色 切换',
                 onSelect: () => {
                     toggleTheme();
                     onClose();
@@ -162,11 +183,11 @@ function CommandPaletteDialog({
             {
                 id: 'action-toggle-sidebar',
                 group: 'Actions',
-                title: sidebarCollapsed ? 'Expand Sidebar' : 'Collapse Sidebar',
-                subtitle: 'Toggle the left IDE Explorer sidebar',
+                title: sidebarCollapsed ? t('sidebar.expandSidebar') : t('sidebar.collapseSidebar'),
+                subtitle: t('palette.actionSidebarSub'),
                 icon: sidebarCollapsed ? 'menu_open' : 'view_sidebar',
-                badge: 'Layout',
-                keywords: 'sidebar collapse expand layout panel explorer',
+                badge: t('palette.actionLayoutBadge'),
+                keywords: 'sidebar collapse expand layout panel explorer 侧边栏 展开 收起 布局',
                 onSelect: () => {
                     onToggleSidebar();
                     onClose();
@@ -174,16 +195,20 @@ function CommandPaletteDialog({
             },
         ];
 
-        const categoryItems: PaletteItem[] = SKILL_CATEGORIES.map((category) => ({
-            id: `cat-${category.key}`,
-            group: 'Categories',
-            title: `Category: ${category.label}`,
-            subtitle: category.description,
-            icon: category.icon,
-            badge: category.key,
-            keywords: category.keywords.join(' '),
-            onSelect: () => navigate(`/all?category=${category.key}`),
-        }));
+        const categoryItems: PaletteItem[] = SKILL_CATEGORIES.map((category) => {
+            const label = getCategoryLabel(locale, category.key, category.label);
+            const description = getCategoryDescription(locale, category.key, category.description);
+            return {
+                id: `cat-${category.key}`,
+                group: 'Categories',
+                title: t('palette.categoryPrefix', { label }),
+                subtitle: description,
+                icon: category.icon,
+                badge: category.key,
+                keywords: `${category.label} ${label} ${category.keywords.join(' ')}`,
+                onSelect: () => navigate(`/all?category=${category.key}`),
+            };
+        });
 
         const trimmed = query.trim().toLowerCase();
         if (!trimmed) {
@@ -218,7 +243,7 @@ function CommandPaletteDialog({
             ...actionItems.filter(matchesCommand),
             ...categoryItems.filter(matchesCommand),
         ];
-    }, [onClose, onToggleSidebar, query, router, sidebarCollapsed, skills, theme, toggleTheme]);
+    }, [locale, onClose, onToggleSidebar, query, router, sidebarCollapsed, skills, t, theme, toggleLocale, toggleTheme]);
 
     const clampedIndex = items.length === 0 ? -1 : Math.min(selectedIndex, items.length - 1);
 
@@ -261,7 +286,7 @@ function CommandPaletteDialog({
 
     // Group items while preserving flat index for keyboard navigation
     const grouped = useMemo(() => {
-        const groups: { name: PaletteItem['group']; entries: { item: PaletteItem; flatIndex: number }[] }[] = [];
+        const groups: { name: PaletteGroupKey; entries: { item: PaletteItem; flatIndex: number }[] }[] = [];
         items.forEach((item, flatIndex) => {
             const existing = groups.find((g) => g.name === item.group);
             if (existing) {
@@ -272,6 +297,13 @@ function CommandPaletteDialog({
         });
         return groups;
     }, [items]);
+
+    const groupLabels: Record<PaletteGroupKey, string> = {
+        Skills: t('palette.groupSkills'),
+        Navigation: t('palette.groupNavigation'),
+        Actions: t('palette.groupActions'),
+        Categories: t('palette.groupCategories'),
+    };
 
     const activeItemId = clampedIndex >= 0 ? `palette-option-${items[clampedIndex]?.id}` : undefined;
 
@@ -287,7 +319,8 @@ function CommandPaletteDialog({
             <div
                 role="dialog"
                 aria-modal="true"
-                aria-label="Command Palette"
+                aria-label={t('palette.ariaLabel')}
+                data-command-palette="true"
                 onKeyDown={handleKeyDown}
                 className="w-full max-w-xl bg-surface-elevated border border-border-strong rounded-lg shadow-2xl overflow-hidden flex flex-col max-h-[70vh]"
             >
@@ -301,8 +334,8 @@ function CommandPaletteDialog({
                         type="text"
                         value={query}
                         onChange={(e) => handleQueryChange(e.target.value)}
-                        placeholder="Search skills, jump to routes, or run commands..."
-                        aria-label="Search skills and commands"
+                        placeholder={t('palette.placeholder')}
+                        aria-label={t('palette.inputAria')}
                         aria-controls="command-palette-listbox"
                         aria-activedescendant={activeItemId}
                         role="combobox"
@@ -313,7 +346,7 @@ function CommandPaletteDialog({
                     {isLoading && (
                         <span
                             className="material-icons-outlined text-[16px] text-text-muted animate-spin shrink-0"
-                            aria-label="Searching"
+                            aria-label={t('palette.searchingAria')}
                         >
                             refresh
                         </span>
@@ -322,7 +355,7 @@ function CommandPaletteDialog({
                         type="button"
                         onClick={onClose}
                         className="kbd-chip hover:border-text-secondary hover:text-text-primary transition-colors cursor-pointer"
-                        aria-label="Close Command Palette"
+                        aria-label={t('palette.closeAria')}
                     >
                         ESC
                     </button>
@@ -333,14 +366,14 @@ function CommandPaletteDialog({
                     ref={listRef}
                     id="command-palette-listbox"
                     role="listbox"
-                    aria-label="Command Palette results"
+                    aria-label={t('palette.resultsAria')}
                     className="flex-1 overflow-y-auto py-1.5"
                 >
                     {grouped.length > 0 ? (
                         grouped.map((group) => (
                             <div key={group.name} className="mb-1.5 last:mb-0">
                                 <div className="px-3.5 py-1 mono-label text-text-muted">
-                                    {group.name}
+                                    {groupLabels[group.name]}
                                 </div>
                                 {group.entries.map(({ item, flatIndex }) => {
                                     const active = flatIndex === clampedIndex;
@@ -355,7 +388,7 @@ function CommandPaletteDialog({
                                             onMouseEnter={() => setSelectedIndex(flatIndex)}
                                             onClick={item.onSelect}
                                             className={clsx(
-                                                'w-full text-left px-3.5 py-2 flex items-center justify-between gap-3 transition-colors',
+                                                'w-full text-left px-3.5 py-2 flex items-center justify-between gap-3 transition-colors cursor-pointer',
                                                 active
                                                     ? 'bg-accent-soft text-text-primary'
                                                     : 'text-text-secondary hover:bg-surface-hover'
@@ -383,7 +416,7 @@ function CommandPaletteDialog({
                                                 </div>
                                             </div>
                                             {item.badge && (
-                                                <span className="mono-num text-[11px] text-text-secondary bg-background border border-border px-1.5 py-0.5 rounded shrink-0">
+                                                <span className="mono-num text-[11px] text-text-secondary bg-background border border-border px-1.5 py-0.5 rounded shrink-0 whitespace-nowrap">
                                                     {item.badge}
                                                 </span>
                                             )}
@@ -394,7 +427,9 @@ function CommandPaletteDialog({
                         ))
                     ) : (
                         <div className="px-4 py-8 text-center text-xs font-mono text-text-secondary">
-                            {isLoading ? 'Searching skills catalog...' : `No skills or commands matching "${query.trim()}"`}
+                            {isLoading
+                                ? t('palette.searchingCatalog')
+                                : t('palette.noMatches', { query: query.trim() })}
                         </div>
                     )}
                 </div>
@@ -402,20 +437,22 @@ function CommandPaletteDialog({
                 {/* Keyboard Hints Footer */}
                 <div className="px-3.5 py-2 border-t border-border bg-chrome flex items-center justify-between text-[11px] text-text-muted font-mono">
                     <div className="flex items-center gap-3">
-                        <span className="flex items-center gap-1">
+                        <span className="flex items-center gap-1 whitespace-nowrap">
                             <kbd className="kbd-chip">↑↓</kbd>
-                            <span>Navigate</span>
+                            <span>{t('palette.hintNavigate')}</span>
                         </span>
-                        <span className="flex items-center gap-1">
+                        <span className="flex items-center gap-1 whitespace-nowrap">
                             <kbd className="kbd-chip">↵</kbd>
-                            <span>Select</span>
+                            <span>{t('palette.hintSelect')}</span>
                         </span>
-                        <span className="flex items-center gap-1">
+                        <span className="flex items-center gap-1 whitespace-nowrap">
                             <kbd className="kbd-chip">ESC</kbd>
-                            <span>Close</span>
+                            <span>{t('palette.hintClose')}</span>
                         </span>
                     </div>
-                    <span className="mono-num">{items.length} items</span>
+                    <span className="mono-num whitespace-nowrap">
+                        {t('common.itemsCount', { count: items.length })}
+                    </span>
                 </div>
             </div>
         </div>

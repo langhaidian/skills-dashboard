@@ -3,6 +3,7 @@ import { Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { Agentation } from "agentation";
 import { ThemeProvider } from "../components/ThemeProvider";
+import { LocaleProvider } from "../components/LocaleProvider";
 import { CloudSyncProvider } from "../components/CloudSyncProvider";
 import { AppShell } from "../components/AppShell";
 
@@ -27,7 +28,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark" suppressHydrationWarning>
+    <html lang="zh-CN" className="dark" suppressHydrationWarning>
       <head>
         <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet" />
       </head>
@@ -35,11 +36,13 @@ export default function RootLayout({
         className={`${inter.variable} ${jetbrainsMono.variable} antialiased h-screen overflow-hidden bg-background text-text-primary selection:bg-accent selection:text-accent-fg`}
       >
         <ThemeProvider>
-          <CloudSyncProvider>
-            <AppShell>
-              {children}
-            </AppShell>
-          </CloudSyncProvider>
+          <LocaleProvider>
+            <CloudSyncProvider>
+              <AppShell>
+                {children}
+              </AppShell>
+            </CloudSyncProvider>
+          </LocaleProvider>
         </ThemeProvider>
         {process.env.NODE_ENV === "development" && <Agentation />}
       </body>

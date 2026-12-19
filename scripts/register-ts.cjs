@@ -8,11 +8,13 @@ require.extensions['.ts'] = (module, filename) => {
       target: ts.ScriptTarget.ES2020,
       module: ts.ModuleKind.CommonJS,
       esModuleInterop: true,
-      jsx: ts.JsxEmit.React
+      jsx: ts.JsxEmit.ReactJSX
     },
     fileName: filename
   });
 
   module._compile(outputText, filename);
 };
+
+require.extensions['.tsx'] = require.extensions['.ts'];
 

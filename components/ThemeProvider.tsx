@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useSyncExternalStore, ReactNode } from 'react';
+import { useLocale } from './LocaleProvider';
 
 export type Theme = 'dark' | 'light';
 
@@ -91,8 +92,9 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
 export function ThemeToggleButton({ className = '' }: { className?: string }) {
     const { theme, toggleTheme } = useTheme();
+    const { t } = useLocale();
     const isDark = theme === 'dark';
-    const label = isDark ? 'Switch to Soft Light theme' : 'Switch to Cursor Dark theme';
+    const label = isDark ? t('theme.switchToLight') : t('theme.switchToDark');
 
     return (
         <button

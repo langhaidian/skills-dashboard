@@ -1,53 +1,55 @@
 'use client';
 
 import { useMemo } from 'react';
+import { useLocale } from './LocaleProvider';
+import type { TranslationKey } from '../lib/i18n';
 
 interface CategoryPieChartProps {
     skillNames: string[];
 }
 
-const CATEGORIES: { key: string; keywords: string[]; color: string; label: string }[] = [
+const CATEGORIES: { key: string; keywords: string[]; color: string; labelKey: TranslationKey }[] = [
     {
         key: 'ai',
         keywords: ['ai', 'agent', 'llm', 'gpt', 'openai', 'anthropic', 'claude', 'gemini', 'model', 'ml', 'machine', 'learning', 'whisper', 'sam', 'vision', 'copilot', 'chat'],
         color: '#8b5cf6',
-        label: 'AI / ML',
+        labelKey: 'chart.catAi',
     },
     {
         key: 'web',
         keywords: ['react', 'vue', 'next', 'nuxt', 'svelte', 'angular', 'css', 'html', 'frontend', 'front-end', 'tailwind', 'web', 'dom', 'browser', 'vite'],
         color: '#3b82f6',
-        label: 'Web',
+        labelKey: 'chart.catWeb',
     },
     {
         key: 'design',
         keywords: ['design', 'ui', 'ux', 'figma', 'style', 'layout', 'animation', 'motion', 'typography', 'color', 'theme'],
         color: '#ec4899',
-        label: 'Design',
+        labelKey: 'chart.catDesign',
     },
     {
         key: 'dev',
         keywords: ['cli', 'terminal', 'git', 'docker', 'dev', 'build', 'test', 'debug', 'lint', 'format', 'tool', 'script', 'deploy', 'ci', 'cd'],
         color: '#10b981',
-        label: 'DevTools',
+        labelKey: 'chart.catDev',
     },
     {
         key: 'data',
         keywords: ['data', 'database', 'sql', 'api', 'rest', 'graphql', 'json', 'csv', 'scrape', 'fetch', 'analytics'],
         color: '#f59e0b',
-        label: 'Data',
+        labelKey: 'chart.catData',
     },
     {
         key: 'docs',
         keywords: ['doc', 'readme', 'markdown', 'write', 'content', 'blog', 'seo', 'text', 'guide', 'tutorial', 'best-practice', 'guidelines', 'practices'],
         color: '#06b6d4',
-        label: 'Docs',
+        labelKey: 'chart.catDocs',
     },
 ];
 
 interface CategoryItem {
     key: string;
-    label: string;
+    labelKey: TranslationKey;
     color: string;
     count: number;
     pct: number;       // exact percentage for gradient
@@ -78,7 +80,7 @@ function classifySkills(names: string[]): CategoryItem[] {
         .filter(cat => counts[cat.key])
         .map(cat => ({
             key: cat.key,
-            label: cat.label,
+            labelKey: cat.labelKey,
             color: cat.color,
             count: counts[cat.key],
             pct: (counts[cat.key] / total) * 100,
@@ -89,7 +91,7 @@ function classifySkills(names: string[]): CategoryItem[] {
     if (otherCount > 0) {
         result.push({
             key: 'other',
-            label: 'Other',
+            labelKey: 'chart.catOther',
             color: '#6b7280',
             count: otherCount,
             pct: (otherCount / total) * 100,
@@ -101,6 +103,7 @@ function classifySkills(names: string[]): CategoryItem[] {
 }
 
 export function CategoryPieChart({ skillNames }: CategoryPieChartProps) {
+    const { t } = useLocale();
     const categories = useMemo(() => classifySkills(skillNames), [skillNames]);
 
     // Build conic-gradient with exact (non-rounded) percentages
@@ -117,8 +120,8 @@ export function CategoryPieChart({ skillNames }: CategoryPieChartProps) {
     return (
         <div className="tech-card p-4 rounded-md shrink-0">
             <div className="flex items-center justify-between mb-3">
-                <h2 className="text-xs font-semibold text-text-primary">Skill Categories</h2>
-                <span className="mono-label text-text-muted">DISTRIBUTION</span>
+                <h2 className="text-xs font-semibold text-text-primary">{t('chart.skillCategories')}</h2>
+                <span className="mono-label text-text-muted">{t('chart.distribution')}</span>
             </div>
 
             <div className="flex flex-col sm:flex-row sm:items-center gap-5">
@@ -140,7 +143,7 @@ export function CategoryPieChart({ skillNames }: CategoryPieChartProps) {
                                 style={{ backgroundColor: cat.color }}
                             />
                             <span className="text-xs font-mono text-text-secondary truncate">
-                                {cat.label}
+                                {t(cat.labelKey)}
                             </span>
                             <span className="text-xs mono-num text-text-muted ml-auto shrink-0">
                                 {cat.display}
