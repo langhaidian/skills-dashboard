@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
+import { useLocale } from './LocaleProvider';
 
 export interface CopyCommandButtonProps {
     command: string;
@@ -16,6 +17,7 @@ export function CopyCommandButton({
     label,
     className,
 }: CopyCommandButtonProps) {
+    const { t } = useLocale();
     const [copied, setCopied] = useState(false);
     const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -107,9 +109,13 @@ export function CopyCommandButton({
                 <button
                     type="button"
                     onClick={handleCopy}
-                    aria-label={copied ? 'Copied install command' : `Copy command: ${command}`}
+                    aria-label={
+                        copied
+                            ? t('copy.copiedCommandAria')
+                            : t('copy.copyCommandAria', { command })
+                    }
                     className={clsx(
-                        'inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border transition-colors shrink-0 cursor-pointer',
+                        'inline-flex items-center gap-1 px-2 py-1 rounded text-[11px] font-mono border transition-colors shrink-0 cursor-pointer whitespace-nowrap',
                         copied
                             ? 'bg-status-emerald-soft border-status-emerald-border text-status-emerald'
                             : 'bg-surface border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary'
@@ -118,10 +124,10 @@ export function CopyCommandButton({
                     <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                         {copied ? 'check' : 'content_copy'}
                     </span>
-                    <span>{copied ? 'Copied' : label ?? 'Copy'}</span>
+                    <span>{copied ? t('copy.copied') : label ?? t('copy.copy')}</span>
                 </button>
                 <span className="sr-only" aria-live="polite">
-                    {copied ? 'Install command copied to clipboard' : ''}
+                    {copied ? t('copy.copiedLiveRegion') : ''}
                 </span>
             </div>
         );
@@ -131,10 +137,14 @@ export function CopyCommandButton({
         <button
             type="button"
             onClick={handleCopy}
-            title={copied ? 'Copied!' : `Copy: ${command}`}
-            aria-label={copied ? 'Copied install command' : `Copy command: ${command}`}
+            title={copied ? t('copy.copiedToast') : t('copy.copyTitle', { command })}
+            aria-label={
+                copied
+                    ? t('copy.copiedCommandAria')
+                    : t('copy.copyCommandAria', { command })
+            }
             className={clsx(
-                'inline-flex items-center gap-1 px-1.5 py-1 rounded text-[11px] font-mono border transition-colors shrink-0 cursor-pointer',
+                'inline-flex items-center gap-1 px-1.5 py-1 rounded text-[11px] font-mono border transition-colors shrink-0 cursor-pointer whitespace-nowrap',
                 copied
                     ? 'bg-status-emerald-soft border-status-emerald-border text-status-emerald'
                     : 'bg-background/70 border-border hover:border-border-strong hover:bg-surface-hover text-text-muted hover:text-text-primary',
@@ -144,7 +154,7 @@ export function CopyCommandButton({
             <span className="material-icons-outlined text-[13px]" aria-hidden="true">
                 {copied ? 'check' : 'content_copy'}
             </span>
-            {label && <span>{copied ? 'Copied' : label}</span>}
+            {label && <span>{copied ? t('copy.copied') : label}</span>}
         </button>
     );
 }

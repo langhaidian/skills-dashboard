@@ -10,8 +10,10 @@ import {
     getSkillInstallCommand,
 } from '../lib/skill-slug';
 import { getMatchingCategories } from '../lib/categories';
+import { getCategoryLabel, type TranslationKey } from '../lib/i18n';
 import { CopyCommandButton } from './CopyCommandButton';
 import { SkillWorkspacePanel } from './SkillWorkspacePanel';
+import { useLocale } from './LocaleProvider';
 
 export type ExplorerVariant = 'all' | 'trending' | 'hot';
 
@@ -24,22 +26,22 @@ export interface SkillInspectorProps {
 
 const VARIANT_META: Record<
     ExplorerVariant,
-    { label: string; icon: string; badgeClass: string; rankClass: string }
+    { labelKey: TranslationKey; icon: string; badgeClass: string; rankClass: string }
 > = {
     all: {
-        label: 'CATALOG',
+        labelKey: 'inspector.badgeCatalog',
         icon: 'extension',
         badgeClass: 'text-accent bg-accent-soft border-accent/25',
         rankClass: 'text-accent',
     },
     trending: {
-        label: 'TRENDING 24H',
+        labelKey: 'inspector.badgeTrending',
         icon: 'trending_up',
         badgeClass: 'text-status-emerald bg-status-emerald-soft border-status-emerald-border',
         rankClass: 'text-status-emerald',
     },
     hot: {
-        label: 'HOT SKILL',
+        labelKey: 'inspector.badgeHot',
         icon: 'local_fire_department',
         badgeClass: 'text-status-orange bg-status-orange-soft border-status-orange-border',
         rankClass: 'text-status-orange',
@@ -52,6 +54,7 @@ function InspectorBody({
     mode = 'pane',
     onClose,
 }: SkillInspectorProps) {
+    const { locale, t } = useLocale();
     const meta = VARIANT_META[variant];
 
     if (!skill) {
@@ -62,9 +65,9 @@ function InspectorBody({
                         preview
                     </span>
                 </div>
-                <p className="text-xs font-semibold text-text-primary">No skill selected</p>
+                <p className="text-xs font-semibold text-text-primary">{t('inspector.noSelectionTitle')}</p>
                 <p className="text-xs text-text-muted mt-1 max-w-[220px]">
-                    Select any skill from the list or press <kbd className="kbd-chip">↵</kbd> to inspect details.
+                    {t('inspector.noSelectionDescPrefix')} <kbd className="kbd-chip">↵</kbd> {t('inspector.noSelectionDescSuffix')}
                 </p>
             </div>
         );
@@ -84,16 +87,16 @@ function InspectorBody({
                     <span className="material-icons-outlined text-[15px] text-text-muted shrink-0" aria-hidden="true">
                         view_sidebar
                     </span>
-                    <span className="mono-label text-text-secondary">Inspector</span>
-                    <span className={clsx('mono-label px-1.5 py-0.5 rounded border', meta.badgeClass)}>
-                        {meta.label}
+                    <span className="mono-label text-text-secondary whitespace-nowrap">{t('inspector.title')}</span>
+                    <span className={clsx('mono-label px-1.5 py-0.5 rounded border whitespace-nowrap', meta.badgeClass)}>
+                        {t(meta.labelKey)}
                     </span>
                 </div>
                 {mode === 'drawer' && onClose && (
                     <button
                         type="button"
                         onClick={onClose}
-                        aria-label="Close Inspector"
+                        aria-label={t('inspector.closeAria')}
                         className="inline-flex items-center gap-1.5 px-1.5 py-1 rounded text-text-secondary hover:text-text-primary hover:bg-surface-hover transition-colors cursor-pointer"
                     >
                         <kbd className="kbd-chip">ESC</kbd>
@@ -127,13 +130,13 @@ function InspectorBody({
                 {/* Stats Pair */}
                 <div className="grid grid-cols-2 gap-2">
                     <div className="bg-background border border-border rounded-md px-3 py-2">
-                        <div className="mono-label text-text-muted">Rank</div>
+                        <div className="mono-label text-text-muted">{t('common.rank')}</div>
                         <div className={clsx('text-sm font-semibold mono-num mt-0.5', meta.rankClass)}>
                             #{skill.rank}
                         </div>
                     </div>
                     <div className="bg-background border border-border rounded-md px-3 py-2">
-                        <div className="mono-label text-text-muted">Downloads</div>
+                        <div className="mono-label text-text-muted">{t('common.downloads')}</div>
                         <div className="text-sm font-semibold mono-num text-text-primary mt-0.5 flex items-center gap-1">
                             <span className="material-icons-outlined text-[14px] text-text-muted" aria-hidden="true">
                                 download
@@ -146,7 +149,7 @@ function InspectorBody({
                 {/* Categories */}
                 {categories.length > 0 && (
                     <div>
-                        <div className="mono-label text-text-muted mb-1.5">Categories</div>
+                        <div className="mono-label text-text-muted mb-1.5">{t('common.categories')}</div>
                         <div className="flex flex-wrap gap-1.5">
                             {categories.map((cat) => (
                                 <Link
@@ -157,7 +160,7 @@ function InspectorBody({
                                     <span className="material-icons-outlined text-[12px] text-text-muted" aria-hidden="true">
                                         {cat.icon}
                                     </span>
-                                    {cat.label}
+                                    {getCategoryLabel(locale, cat.key, cat.label)}
                                 </Link>
                             ))}
                         </div>
@@ -166,16 +169,20 @@ function InspectorBody({
 
                 {/* Description */}
                 <div>
-                    <div className="mono-label text-text-muted mb-1.5">Overview</div>
+                    <div className="mono-label text-text-muted mb-1.5">{t('common.overview')}</div>
                     <p className="text-xs text-text-secondary leading-relaxed bg-background/60 border border-border rounded-md p-3">
                         {skill.description ||
-                            `Install "${skill.name}" from ${skill.owner}/${skill.repo} via the skills CLI, or open the full detail page for repository metadata and documentation.`}
+                            t('inspector.fallbackDesc', {
+                                name: skill.name,
+                                owner: skill.owner,
+                                repo: skill.repo,
+                            })}
                     </p>
                 </div>
 
                 {/* Install Command */}
                 <div>
-                    <div className="mono-label text-text-muted mb-1.5">Install Command</div>
+                    <div className="mono-label text-text-muted mb-1.5">{t('inspector.installCommand')}</div>
                     <CopyCommandButton command={installCommand} variant="terminal" />
                 </div>
 
@@ -195,18 +202,18 @@ function InspectorBody({
 
                 {/* Metadata Key-Value Table */}
                 <div>
-                    <div className="mono-label text-text-muted mb-1.5">Metadata</div>
+                    <div className="mono-label text-text-muted mb-1.5">{t('common.metadata')}</div>
                     <dl className="divide-y divide-border border border-border rounded-md bg-background/60 text-xs">
                         <div className="flex items-center justify-between gap-3 px-3 py-2">
-                            <dt className="text-text-muted font-mono">Owner</dt>
+                            <dt className="text-text-muted font-mono shrink-0">{t('common.owner')}</dt>
                             <dd className="text-text-primary font-mono truncate">{skill.owner}</dd>
                         </div>
                         <div className="flex items-center justify-between gap-3 px-3 py-2">
-                            <dt className="text-text-muted font-mono">Repository</dt>
+                            <dt className="text-text-muted font-mono shrink-0">{t('common.repository')}</dt>
                             <dd className="text-text-primary font-mono truncate">{skill.repo}</dd>
                         </div>
                         <div className="flex items-center justify-between gap-3 px-3 py-2">
-                            <dt className="text-text-muted font-mono">Slug</dt>
+                            <dt className="text-text-muted font-mono shrink-0">{t('common.slug')}</dt>
                             <dd className="text-text-secondary font-mono truncate" title={slug}>
                                 {slug}
                             </dd>
@@ -221,7 +228,7 @@ function InspectorBody({
                     href={detailHref}
                     className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-2 rounded-md bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium transition-colors"
                 >
-                    <span>Open Full Detail</span>
+                    <span>{t('inspector.openFullDetail')}</span>
                     <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                         arrow_forward
                     </span>
@@ -256,6 +263,7 @@ function InspectorBody({
 }
 
 export function SkillInspector(props: SkillInspectorProps) {
+    const { t } = useLocale();
     const { skill, mode = 'pane', onClose } = props;
 
     if (mode === 'drawer') {
@@ -269,7 +277,7 @@ export function SkillInspector(props: SkillInspectorProps) {
                 />
                 <aside
                     role="complementary"
-                    aria-label={`Skill Inspector: ${skill.name}`}
+                    aria-label={t('inspector.ariaLabelWithName', { name: skill.name })}
                     className="fixed inset-y-0 right-0 z-40 w-full max-w-[400px] bg-surface-elevated border-l border-border-strong shadow-2xl flex flex-col"
                 >
                     <InspectorBody {...props} />
@@ -281,7 +289,7 @@ export function SkillInspector(props: SkillInspectorProps) {
     return (
         <aside
             role="complementary"
-            aria-label={skill ? `Skill Inspector: ${skill.name}` : 'Skill Inspector'}
+            aria-label={skill ? t('inspector.ariaLabelWithName', { name: skill.name }) : t('inspector.ariaLabel')}
             className="h-full bg-surface border-l border-border flex flex-col min-h-0"
         >
             <InspectorBody {...props} />

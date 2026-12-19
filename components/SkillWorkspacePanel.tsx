@@ -17,6 +17,9 @@ import {
     type InstallStatus,
 } from '../lib/workspace-store';
 
+import { useLocale } from './LocaleProvider';
+import type { TranslationKey } from '../lib/i18n';
+
 export interface SkillWorkspacePanelProps {
     skill: {
         owner: string;
@@ -32,25 +35,25 @@ export interface SkillWorkspacePanelProps {
 
 const STATUS_OPTIONS: readonly {
     value: InstallStatus;
-    label: string;
+    labelKey: TranslationKey;
     icon: string;
     activeClass: string;
 }[] = [
     {
         value: 'not_installed',
-        label: 'Not Installed',
+        labelKey: 'workspacePanel.statusNotInstalled',
         icon: 'radio_button_unchecked',
         activeClass: 'bg-surface-elevated border-border-strong text-text-primary',
     },
     {
         value: 'installed',
-        label: 'Installed',
+        labelKey: 'workspacePanel.statusInstalled',
         icon: 'check_circle',
         activeClass: 'bg-status-emerald-soft border-status-emerald-border text-status-emerald',
     },
     {
         value: 'pinned',
-        label: 'Pinned',
+        labelKey: 'workspacePanel.statusPinned',
         icon: 'push_pin',
         activeClass: 'bg-accent-soft border-accent/35 text-accent',
     },
@@ -60,6 +63,7 @@ export function SkillWorkspacePanel({
     skill,
     variant = 'card',
 }: SkillWorkspacePanelProps) {
+    const { t } = useLocale();
     const workspace = useWorkspace();
     const [stackMenuOpen, setStackMenuOpen] = useState(false);
     const [newStackName, setNewStackName] = useState('');
@@ -113,7 +117,7 @@ export function SkillWorkspacePanel({
                     onClick={handleToggleFavorite}
                     aria-pressed={isFavorited}
                     className={clsx(
-                        'flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-mono transition-colors cursor-pointer',
+                        'flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-mono transition-colors cursor-pointer whitespace-nowrap',
                         isFavorited
                             ? 'bg-status-amber-soft border-status-amber-border text-status-amber font-medium'
                             : 'bg-background border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary'
@@ -122,7 +126,7 @@ export function SkillWorkspacePanel({
                     <span className="material-icons-outlined text-[15px]" aria-hidden="true">
                         {isFavorited ? 'star' : 'star_outline'}
                     </span>
-                    <span>{isFavorited ? 'Favorited' : 'Favorite'}</span>
+                    <span>{isFavorited ? t('workspacePanel.favorited') : t('workspacePanel.favorite')}</span>
                 </button>
 
                 <button
@@ -130,7 +134,7 @@ export function SkillWorkspacePanel({
                     onClick={() => setStackMenuOpen((open) => !open)}
                     aria-expanded={stackMenuOpen}
                     className={clsx(
-                        'flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-mono transition-colors cursor-pointer',
+                        'flex-1 inline-flex items-center justify-center gap-1.5 px-2.5 py-1.5 rounded-md border text-xs font-mono transition-colors cursor-pointer whitespace-nowrap',
                         containingStacks.length > 0
                             ? 'bg-accent-soft border-accent/35 text-accent font-medium'
                             : 'bg-background border-border hover:border-border-strong hover:bg-surface-hover text-text-secondary hover:text-text-primary'
@@ -141,8 +145,8 @@ export function SkillWorkspacePanel({
                     </span>
                     <span>
                         {containingStacks.length > 0
-                            ? `Stacks (${containingStacks.length})`
-                            : 'Add to Stack'}
+                            ? t('workspacePanel.stacksCount', { count: containingStacks.length })
+                            : t('workspacePanel.addToStack')}
                     </span>
                 </button>
             </div>
@@ -151,12 +155,12 @@ export function SkillWorkspacePanel({
             {stackMenuOpen && (
                 <div className="rounded-md border border-border bg-background/80 p-2.5 space-y-2">
                     <div className="flex items-center justify-between">
-                        <span className="mono-label text-text-muted">Assign to Stack</span>
+                        <span className="mono-label text-text-muted">{t('workspacePanel.assignToStack')}</span>
                         <Link
                             href="/workspace?tab=stacks"
-                            className="text-[11px] font-mono text-accent hover:underline"
+                            className="text-[11px] font-mono text-accent hover:underline whitespace-nowrap"
                         >
-                            Manage →
+                            {t('workspacePanel.manageLink')}
                         </Link>
                     </div>
 
@@ -188,7 +192,7 @@ export function SkillWorkspacePanel({
                         </div>
                     ) : (
                         <p className="text-[11px] text-text-muted">
-                            No stacks yet. Create one below to bundle this skill.
+                            {t('workspacePanel.noStacks')}
                         </p>
                     )}
 
@@ -197,16 +201,16 @@ export function SkillWorkspacePanel({
                             type="text"
                             value={newStackName}
                             onChange={(e) => setNewStackName(e.target.value)}
-                            placeholder="New stack name..."
-                            aria-label="New stack name"
+                            placeholder={t('workspacePanel.newStackPlaceholder')}
+                            aria-label={t('workspacePanel.newStackAria')}
                             className="flex-1 min-w-0 h-7 px-2 rounded bg-surface border border-border focus:border-accent text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none"
                         />
                         <button
                             type="submit"
                             disabled={!newStackName.trim()}
-                            className="h-7 px-2 rounded bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-[11px] font-mono transition-colors cursor-pointer shrink-0"
+                            className="h-7 px-2 rounded bg-accent hover:bg-accent-hover disabled:opacity-40 text-accent-fg text-[11px] font-mono transition-colors cursor-pointer shrink-0 whitespace-nowrap"
                         >
-                            + Add
+                            {t('workspacePanel.quickAdd')}
                         </button>
                     </form>
                 </div>
@@ -214,8 +218,8 @@ export function SkillWorkspacePanel({
 
             {/* Install Status Selector */}
             <div>
-                <div className="mono-label text-text-muted mb-1.5">Install Status</div>
-                <div role="group" aria-label="Install status" className="grid grid-cols-[1.35fr_1fr_0.9fr] gap-1">
+                <div className="mono-label text-text-muted mb-1.5">{t('workspacePanel.installStatus')}</div>
+                <div role="group" aria-label={t('workspacePanel.installStatusAria')} className="grid grid-cols-[1.35fr_1fr_0.9fr] gap-1">
                     {STATUS_OPTIONS.map((option) => {
                         const active = meta.status === option.value;
                         return (
@@ -234,7 +238,7 @@ export function SkillWorkspacePanel({
                                 <span className="material-icons-outlined text-[13px] shrink-0" aria-hidden="true">
                                     {option.icon}
                                 </span>
-                                <span>{option.label}</span>
+                                <span>{t(option.labelKey)}</span>
                             </button>
                         );
                     })}
@@ -248,11 +252,11 @@ export function SkillWorkspacePanel({
                         htmlFor={`skill-note-${variant}-${skillKey}`}
                         className="mono-label text-text-muted"
                     >
-                        Personal Notes
+                        {t('workspacePanel.personalNotes')}
                     </label>
                     {meta.note.trim().length > 0 && (
                         <span className="text-[10px] font-mono text-status-emerald">
-                            Saved locally
+                            {t('workspacePanel.savedLocally')}
                         </span>
                     )}
                 </div>
@@ -261,7 +265,7 @@ export function SkillWorkspacePanel({
                     value={meta.note}
                     onChange={(e) => setSkillNote(skillKey, e.target.value)}
                     rows={3}
-                    placeholder="Add usage tips, project notes, or config reminders..."
+                    placeholder={t('workspacePanel.notePlaceholder')}
                     className="w-full rounded-md bg-background border border-border focus:border-accent px-2.5 py-2 text-xs font-mono text-text-primary placeholder:text-text-muted focus:outline-none resize-y transition-colors"
                 />
             </div>
@@ -276,13 +280,13 @@ export function SkillWorkspacePanel({
                         <span className="material-icons-outlined text-[14px] text-accent" aria-hidden="true">
                             workspaces
                         </span>
-                        <span className="mono-label text-text-secondary">My Workspace</span>
+                        <span className="mono-label text-text-secondary">{t('nav.myWorkspace')}</span>
                     </div>
                     <Link
                         href="/workspace?tab=favorites"
-                        className="text-[11px] font-mono text-text-muted hover:text-accent transition-colors"
+                        className="text-[11px] font-mono text-text-muted hover:text-accent transition-colors whitespace-nowrap"
                     >
-                        Open Workspace →
+                        {t('workspacePanel.openWorkspace')}
                     </Link>
                 </div>
                 {content}
@@ -291,19 +295,19 @@ export function SkillWorkspacePanel({
     }
 
     return (
-        <section className="tech-card rounded-md overflow-hidden" aria-label="My Workspace Actions">
+        <section className="tech-card rounded-md overflow-hidden" aria-label={t('workspacePanel.ariaLabel')}>
             <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-chrome/60">
                 <div className="flex items-center gap-2">
                     <span className="material-icons-outlined text-[15px] text-accent" aria-hidden="true">
                         workspaces
                     </span>
-                    <h3 className="mono-label text-text-secondary">My Workspace</h3>
+                    <h3 className="mono-label text-text-secondary">{t('nav.myWorkspace')}</h3>
                 </div>
                 <Link
                     href="/workspace"
-                    className="text-[11px] font-mono text-text-muted hover:text-accent transition-colors"
+                    className="text-[11px] font-mono text-text-muted hover:text-accent transition-colors whitespace-nowrap"
                 >
-                    Console →
+                    {t('workspacePanel.console')}
                 </Link>
             </div>
             {content}

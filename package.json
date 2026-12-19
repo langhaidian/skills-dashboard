@@ -8,9 +8,10 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test": "node --test tests/skills.test.cjs tests/workspace-store.test.cjs",
+    "test": "node --test tests/skills.test.cjs tests/workspace-store.test.cjs tests/i18n.test.cjs",
     "test:skills": "node --test tests/skills.test.cjs",
     "test:workspace": "node --test tests/workspace-store.test.cjs",
+    "test:i18n": "node --test tests/i18n.test.cjs",
     "remotion": "remotion studio",
     "render:promo": "remotion render SkillsPromo out/skills-promo.mp4"
   },
