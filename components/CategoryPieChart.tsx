@@ -115,34 +115,34 @@ export function CategoryPieChart({ skillNames }: CategoryPieChartProps) {
     }, [categories]);
 
     return (
-        <div className="tech-card p-3 rounded-md shrink-0">
-            <div className="flex items-center justify-between mb-2">
-                <h3 className="text-sm font-semibold">Skill Categories</h3>
-                <span className="font-mono text-xs text-text-secondary">DISTRIBUTION</span>
+        <div className="tech-card p-4 rounded-md shrink-0">
+            <div className="flex items-center justify-between mb-3">
+                <h2 className="text-xs font-semibold text-text-primary">Skill Categories</h2>
+                <span className="mono-label text-text-muted">DISTRIBUTION</span>
             </div>
 
-            <div className="flex items-center gap-6">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-5">
                 {/* Pie */}
                 <div
                     className="w-[72px] h-[72px] rounded-full shrink-0"
                     style={{
                         background: gradient,
-                        boxShadow: '0 0 0 2px var(--color-border)',
+                        boxShadow: '0 0 0 1px var(--color-border-strong)',
                     }}
                 />
 
                 {/* Legend */}
-                <div className="flex-1 grid grid-cols-3 gap-x-6 gap-y-1.5">
+                <div className="flex-1 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-1.5">
                     {categories.map(cat => (
-                        <div key={cat.key} className="flex items-center gap-1.5">
+                        <div key={cat.key} className="flex items-center gap-1.5 min-w-0">
                             <span
                                 className="w-2.5 h-2.5 rounded-sm shrink-0"
                                 style={{ backgroundColor: cat.color }}
                             />
-                            <span className="text-[11px] font-mono text-text-secondary whitespace-nowrap">
+                            <span className="text-xs font-mono text-text-secondary truncate">
                                 {cat.label}
                             </span>
-                            <span className="text-[11px] font-mono text-text-muted ml-auto">
+                            <span className="text-xs mono-num text-text-muted ml-auto shrink-0">
                                 {cat.display}
                             </span>
                         </div>

@@ -123,7 +123,7 @@ export function SearchBar() {
 
     return (
         <div className="relative group w-full" ref={wrapperRef}>
-            <span className="absolute left-3 top-2.5 text-text-secondary group-focus-within:text-white transition-colors">
+            <span className="absolute left-3 top-2.5 text-text-secondary group-focus-within:text-text-primary transition-colors">
                 <span className="material-icons-outlined text-[20px]">search</span>
             </span>
             <input
@@ -133,21 +133,22 @@ export function SearchBar() {
                 onFocus={() => query && setIsOpen(true)}
                 onKeyDown={handleKeyDown}
                 placeholder="Search resources..."
-                className="w-full bg-surface border border-border rounded-md py-2 pl-10 pr-4 text-sm text-white placeholder-text-secondary focus:outline-none focus:border-primary/50 transition-all font-mono"
+                className="w-full bg-surface border border-border rounded-md py-2 pl-10 pr-4 text-sm text-text-primary placeholder:text-text-muted focus:outline-none focus:border-accent transition-all font-mono"
             />
-            <div className="absolute right-2 top-2 px-1.5 py-0.5 bg-background border border-border rounded text-[10px] font-mono text-text-secondary pointer-events-none">CMD+K</div>
+            <div className="absolute right-2 top-2 kbd-chip pointer-events-none">⌘K</div>
 
             {isOpen && (
-                <div className="absolute top-full left-0 right-0 mt-2 bg-surface border border-border rounded-md shadow-2xl overflow-hidden z-50">
+                <div className="absolute top-full left-0 right-0 mt-2 bg-surface-elevated border border-border-strong rounded-md shadow-2xl overflow-hidden z-50">
                     {/* Category filters */}
-                    <div className="flex items-center gap-1 px-3 py-2 border-b border-border/50 overflow-x-auto">
+                    <div className="flex items-center gap-1 px-3 py-2 border-b border-border overflow-x-auto">
                         {CATEGORY_FILTERS.map(cat => (
                             <button
                                 key={cat.key}
+                                type="button"
                                 onClick={() => { setActiveCategory(cat.key); setSelectedIndex(-1); }}
                                 className={`px-2 py-0.5 text-[11px] font-mono rounded-full border transition-colors whitespace-nowrap ${activeCategory === cat.key
-                                        ? 'bg-white text-black border-white'
-                                        : 'border-border text-text-secondary hover:border-white hover:text-white'
+                                        ? 'bg-accent text-accent-fg border-accent'
+                                        : 'border-border text-text-secondary hover:border-border-strong hover:text-text-primary'
                                     }`}
                             >
                                 {cat.label}
@@ -168,12 +169,13 @@ export function SearchBar() {
                                 return (
                                     <button
                                         key={skill.id}
+                                        type="button"
                                         onClick={() => handleSelect(skill.id)}
-                                        className={`w-full text-left px-4 py-2.5 transition-colors border-b border-border/50 last:border-0 flex justify-between items-center group/item ${i === selectedIndex ? 'bg-surface/80' : 'hover:bg-surface/80'
+                                        className={`w-full text-left px-4 py-2.5 transition-colors border-b border-border last:border-0 flex justify-between items-center group/item ${i === selectedIndex ? 'bg-accent-soft' : 'hover:bg-surface-hover'
                                             }`}
                                     >
                                         <div className="min-w-0 flex-1 pr-3">
-                                            <span className="text-sm text-white font-mono group-hover/item:text-primary transition-colors truncate block">
+                                            <span className="text-sm text-text-primary font-mono group-hover/item:text-accent transition-colors truncate block">
                                                 {skill.name}
                                             </span>
                                             {parsed && (
@@ -183,7 +185,7 @@ export function SearchBar() {
                                             )}
                                         </div>
                                         <div className="flex items-center gap-2 shrink-0">
-                                            <span className="text-xs text-text-secondary font-mono bg-surface px-1.5 py-0.5 rounded flex items-center gap-1">
+                                            <span className="text-xs text-text-secondary mono-num bg-background border border-border px-1.5 py-0.5 rounded flex items-center gap-1">
                                                 <span className="material-icons-outlined text-[12px]">download</span>
                                                 {skill.installs.toLocaleString()}
                                             </span>
@@ -205,7 +207,7 @@ export function SearchBar() {
 
                     {/* Footer */}
                     {filteredResults.length > 0 && (
-                        <div className="px-3 py-1.5 border-t border-border/50 flex items-center justify-between text-[10px] font-mono text-text-muted">
+                        <div className="px-3 py-1.5 border-t border-border flex items-center justify-between text-[10px] mono-num text-text-muted">
                             <span>{filteredResults.length} results</span>
                             <span>↑↓ navigate · ↵ select · esc close</span>
                         </div>
