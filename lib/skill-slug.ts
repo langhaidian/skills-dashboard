@@ -132,3 +132,28 @@ export function getSkillExternalUrl(slug: SkillSlug): string {
 export function getSkillInstallCommand(slug: SkillSlug): string {
     return `npx skills add ${formatSkillSlug(slug)}`;
 }
+
+/**
+ * Parses formatted download strings like "106.9K", "1.2M", "420" into numeric values.
+ * Kept in skill-slug.ts so client components can sort without importing server-only modules.
+ */
+export function parseDownloads(str: string): number {
+    if (!str || str === '?') return 0;
+    const cleaned = str.trim().toUpperCase().replace(/\+/g, '').replace(/,/g, '');
+    const match = cleaned.match(/^([\d.]+)([KMB])?$/);
+    if (!match) return Number.parseInt(cleaned, 10) || 0;
+
+    const num = Number.parseFloat(match[1]);
+    const suffix = match[2];
+
+    switch (suffix) {
+        case 'K':
+            return num * 1000;
+        case 'M':
+            return num * 1000000;
+        case 'B':
+            return num * 1000000000;
+        default:
+            return num;
+    }
+}

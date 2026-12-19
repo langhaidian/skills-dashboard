@@ -1,35 +1,43 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 
-export function SyncIndicator({ syncedAt }: { syncedAt: string }) {
-    const [relativeTime, setRelativeTime] = useState('');
+function formatRelativeTime(syncedAt: string): string {
+    const timestamp = new Date(syncedAt).getTime();
+    if (Number.isNaN(timestamp)) return 'live';
+    const diff = Math.max(0, Date.now() - timestamp);
+    const minutes = Math.floor(diff / 60000);
+    if (minutes < 1) return 'just now';
+    if (minutes < 60) return `${minutes}m ago`;
+    const hours = Math.floor(minutes / 60);
+    return `${hours}h ago`;
+}
+
+export function SyncIndicator({ syncedAt }: { syncedAt?: string }) {
+    const [relativeTime, setRelativeTime] = useState<string>(() =>
+        syncedAt ? 'just now' : ''
+    );
 
     useEffect(() => {
-        function update() {
-            const diff = Date.now() - new Date(syncedAt).getTime();
-            const minutes = Math.floor(diff / 60000);
-            if (minutes < 1) {
-                setRelativeTime('just now');
-            } else if (minutes < 60) {
-                setRelativeTime(`${minutes}m ago`);
-            } else {
-                const hours = Math.floor(minutes / 60);
-                setRelativeTime(`${hours}h ago`);
-            }
-        }
-        update();
-        const timer = setInterval(update, 30000);
+        if (!syncedAt) return;
+        const timer = setInterval(() => {
+            setRelativeTime(formatRelativeTime(syncedAt));
+        }, 30000);
         return () => clearInterval(timer);
     }, [syncedAt]);
 
+    const label = syncedAt ? `SYNCED ${relativeTime}` : 'LIVE';
+
     return (
-        <div className="flex items-center gap-2 font-mono text-xs text-text-secondary">
-            <span className="relative flex h-2 w-2">
-                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-green-400 opacity-75"></span>
-                <span className="relative inline-flex rounded-full h-2 w-2 bg-green-500"></span>
+        <div
+            className="inline-flex items-center gap-1.5 px-2 py-1 rounded-md bg-surface border border-border mono-num text-[11px] text-text-secondary select-none"
+            title={syncedAt ? `Last synced at ${syncedAt}` : 'Connected to skills catalog'}
+        >
+            <span className="relative flex h-2 w-2 shrink-0" aria-hidden="true">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-status-emerald opacity-60" />
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-status-emerald" />
             </span>
-            <span>SYNCED {relativeTime}</span>
+            <span className="hidden sm:inline">{label}</span>
         </div>
     );
 }

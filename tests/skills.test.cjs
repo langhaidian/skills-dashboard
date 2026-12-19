@@ -487,3 +487,21 @@ test('searchFallbackSkills filters fallback catalog deterministically', () => {
   assert.deepEqual(searchFallbackSkills('', 5), []);
   assert.deepEqual(searchFallbackSkills('nonexistent-xyz-123', 5), []);
 });
+
+test('getMatchingCategories and client-safe parseDownloads work consistently', () => {
+  const { getMatchingCategories } = require('../lib/categories.ts');
+  const { parseDownloads: clientParseDownloads } = require('../lib/skill-slug.ts');
+
+  const reactSkillCats = getMatchingCategories({
+    name: 'vercel-react-best-practices',
+    owner: 'vercel-labs',
+    repo: 'agent-skills',
+  });
+  const keys = reactSkillCats.map((c) => c.key);
+  assert.ok(keys.includes('frontend'));
+  assert.ok(keys.includes('devops'));
+
+  assert.equal(clientParseDownloads('184.2K'), 184200);
+  assert.equal(clientParseDownloads('1.5M'), 1500000);
+  assert.equal(clientParseDownloads('?'), 0);
+});

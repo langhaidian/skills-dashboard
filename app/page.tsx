@@ -1,244 +1,465 @@
-import { getDashboardData } from '../lib/skills';
-import { SearchBar } from '../components/SearchBar';
-import { ThemeToggleButton } from '../components/ThemeProvider';
-import { SyncIndicator } from '../components/SyncIndicator';
-import { CategoryPieChart } from '../components/CategoryPieChart';
 import Link from 'next/link';
+import {
+    formatSkillSlug,
+    getDashboardData,
+    getSkillHref,
+    parseSkillSlug,
+} from '../lib/skills';
+import { CategoryPieChart } from '../components/CategoryPieChart';
+import { PageHeader } from '../components/PageHeader';
+
+const OWNER_BAR_TOKENS = [
+    'bg-accent',
+    'bg-status-emerald',
+    'bg-status-orange',
+    'bg-status-amber',
+    'bg-accent/70',
+    'bg-text-secondary',
+] as const;
 
 export default async function Home() {
-  const { metrics, topSkills, ownerDist, allSkills } = await getDashboardData({
-    topLimit: 8,
-    ownerLimit: 6,
-  });
+    const {
+        metrics,
+        topSkills,
+        ownerDist,
+        allSkills,
+        trendingSkills,
+        hotSkills,
+        source,
+    } = await getDashboardData({
+        topLimit: 8,
+        ownerLimit: 6,
+    });
 
-  const maxDownloads = topSkills[0]?.downloads || 1;
-  const syncedAt = new Date().toISOString();
-  const skillNames = allSkills.map(s => `${s.owner}/${s.name}`);
+    const maxDownloads = topSkills[0]?.downloads || 1;
+    const skillNames = allSkills.map((s) => `${s.owner}/${s.name}`);
+    const trendingPreview = trendingSkills.slice(0, 6);
+    const hotPreview = hotSkills.slice(0, 6);
+    const isLive = source === 'live';
 
-
-  return (
-    <>
-      {/* Main Content */}
-      <main className="flex-1 flex flex-col overflow-hidden">
-
-        {/* Header */}
-        <header className="h-14 border-b border-border flex items-center justify-between px-6 bg-background/50 backdrop-blur-sm sticky top-0 z-10">
-          {/* Mobile spacer */}
-          <div className="w-10 lg:hidden" />
-
-          {/* Search Bar */}
-          <div className="flex-1 max-w-md">
-            <SearchBar />
-          </div>
-
-          <div className="flex items-center gap-3">
-            <SyncIndicator syncedAt={syncedAt} />
-            <ThemeToggleButton />
-            <a
-              href="https://github.com/langhaidian/skills-dashboard"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="text-text-secondary hover:text-white transition-colors"
-              title="GitHub"
-            >
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
-                <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z" />
-              </svg>
-            </a>
-          </div>
-        </header>
-
-        {/* Content */}
-        <div className="flex-1 flex flex-col p-4 gap-3 overflow-hidden">
-          <div className="flex-1 flex flex-col gap-3 min-h-0">
-
-            {/* Section: Stats */}
-            <section className="shrink-0">
-              <div className="flex items-end justify-between mb-2">
-                <h2 className="text-lg font-bold tracking-tight">Dashboard</h2>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {/* Total Skills */}
-                <Link href="/all" className="tech-card p-4 rounded-md flex flex-col justify-between h-24 group hover:border-white transition-colors cursor-pointer">
-                  <div className="flex justify-between items-start">
-                    <span className="mono-label text-text-secondary group-hover:text-white transition-colors">Total Skills</span>
-                    <span className="material-icons-outlined text-text-muted group-hover:text-white transition-colors">library_books</span>
-                  </div>
-                  <div className="flex items-end gap-3">
-                    <span className="text-3xl font-bold font-mono">{metrics.totalSkills || '47,000+'}</span>
-                    <span className="text-xs font-mono text-green-400 flex items-center gap-0.5 mb-1">
-                      <span className="material-icons-outlined text-[12px]">arrow_upward</span>
-                      LIVE
-                    </span>
-                  </div>
-                </Link>
-
-                {/* Trending (24h) */}
-                <Link href="/trending" className="tech-card p-4 rounded-md flex flex-col justify-between h-24 group hover:border-white transition-colors cursor-pointer">
-                  <div className="flex justify-between items-start">
-                    <span className="mono-label text-text-secondary group-hover:text-white transition-colors">Trending (24h)</span>
-                    <span className="material-icons-outlined text-text-muted group-hover:text-white transition-colors">trending_up</span>
-                  </div>
-                  <div className="flex flex-col mt-auto">
-                    <span className="text-xl font-bold font-mono truncate">{metrics.trendingSkillName || 'Loading...'}</span>
-                  </div>
-                </Link>
-
-                {/* Hottest Skill */}
-                <Link href="/hot" className="tech-card p-4 rounded-md flex flex-col justify-between h-24 group hover:border-white transition-colors cursor-pointer">
-                  <div className="flex justify-between items-start">
-                    <span className="mono-label text-text-secondary group-hover:text-white transition-colors">Hottest Skill</span>
-                    <span className="material-icons-outlined text-text-muted group-hover:text-white transition-colors">local_fire_department</span>
-                  </div>
-                  <div className="flex flex-col mt-auto">
-                    <span className="text-xl font-bold font-mono truncate">{metrics.hottestSkillName || 'Agentic AI'}</span>
-                  </div>
-                </Link>
-              </div>
-            </section>
-
-            {/* Section: Charts */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 flex-1 min-h-0">
-
-              {/* Top Skills by Downloads */}
-              <div className="tech-card p-3 rounded-md flex flex-col min-h-0 overflow-hidden">
-                <div className="flex items-center justify-between mb-2 shrink-0">
-                  <h3 className="text-sm font-semibold">Top Skills by Downloads</h3>
-                  <span className="font-mono text-xs text-text-secondary">TOP 8</span>
-                </div>
-
-                <div className="flex-1 flex flex-col justify-between gap-1 min-h-0 overflow-hidden">
-                  {topSkills.map((skill, i) => (
-                    <div key={skill.name} className="group">
-                      <div className="flex items-center justify-between mb-1">
-                        <a
-                          href={skill.url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="text-xs font-mono text-text-secondary truncate max-w-[200px] hover:text-white transition-colors"
-                          title={skill.name}
-                        >
-                          {i + 1}. {skill.name}
-                        </a>
-                        <span className="text-xs font-mono text-white">{skill.downloadsFormatted}</span>
-                      </div>
-                      <div className="h-2 bg-surface rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-gradient-to-r from-blue-500 to-blue-400 group-hover:from-blue-400 group-hover:to-blue-300 transition-colors rounded-full"
-                          style={{ width: `${(skill.downloads / maxDownloads) * 100}%` }}
+    return (
+        <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            <PageHeader
+                title="Dashboard"
+                icon="dashboard"
+                iconClassName="text-accent"
+                badge={
+                    <span
+                        className={
+                            isLive
+                                ? 'mono-label text-status-emerald bg-status-emerald-soft border border-status-emerald-border px-1.5 py-0.5 rounded inline-flex items-center gap-1'
+                                : 'mono-label text-status-amber bg-status-amber-soft border border-status-amber-border px-1.5 py-0.5 rounded inline-flex items-center gap-1'
+                        }
+                    >
+                        <span
+                            className={
+                                isLive
+                                    ? 'w-1.5 h-1.5 rounded-full bg-status-emerald'
+                                    : 'w-1.5 h-1.5 rounded-full bg-status-amber'
+                            }
+                            aria-hidden="true"
                         />
-                      </div>
+                        {isLive ? 'LIVE' : 'FALLBACK'}
+                    </span>
+                }
+                description="Overview of the skills.sh ecosystem, download leaders, and real-time momentum."
+                actions={
+                    <Link
+                        href="/all"
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-primary transition-colors"
+                    >
+                        <span className="material-icons-outlined text-[14px] text-text-muted" aria-hidden="true">
+                            apps
+                        </span>
+                        Explore All
+                    </Link>
+                }
+            />
+
+            <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                {/* Section 1: Compact KPI Metric Strip */}
+                <section aria-label="Key Metrics" className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3">
+                    {/* Total Skills */}
+                    <Link
+                        href="/all"
+                        className="tech-card p-3.5 rounded-md flex flex-col justify-between min-h-[88px] group hover:border-accent transition-colors"
+                    >
+                        <div className="flex justify-between items-center gap-2">
+                            <span className="mono-label text-text-secondary group-hover:text-text-primary transition-colors">
+                                Total Skills
+                            </span>
+                            <span
+                                className="material-icons-outlined text-[16px] text-text-muted group-hover:text-accent transition-colors"
+                                aria-hidden="true"
+                            >
+                                library_books
+                            </span>
+                        </div>
+                        <div className="mt-2 flex items-baseline justify-between gap-2">
+                            <span className="text-2xl font-bold mono-num text-text-primary">
+                                {metrics.totalSkills || '47,000+'}
+                            </span>
+                            <span className="mono-num text-[11px] text-text-muted">
+                                {allSkills.length} indexed
+                            </span>
+                        </div>
+                    </Link>
+
+                    {/* Trending 24h */}
+                    <Link
+                        href="/trending"
+                        className="tech-card p-3.5 rounded-md flex flex-col justify-between min-h-[88px] group hover:border-status-emerald transition-colors"
+                    >
+                        <div className="flex justify-between items-center gap-2">
+                            <span className="mono-label text-text-secondary group-hover:text-text-primary transition-colors">
+                                Trending (24h)
+                            </span>
+                            <span className="mono-num text-[11px] text-status-emerald bg-status-emerald-soft border border-status-emerald-border px-1.5 py-0.5 rounded">
+                                {metrics.trendingCount} rising
+                            </span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                            <span
+                                className="text-sm font-bold font-mono text-text-primary group-hover:text-status-emerald truncate transition-colors"
+                                title={metrics.trendingSkillName}
+                            >
+                                {metrics.trendingSkillName}
+                            </span>
+                            <span
+                                className="material-icons-outlined text-[15px] text-status-emerald shrink-0"
+                                aria-hidden="true"
+                            >
+                                trending_up
+                            </span>
+                        </div>
+                    </Link>
+
+                    {/* Hottest Skill */}
+                    <Link
+                        href="/hot"
+                        className="tech-card p-3.5 rounded-md flex flex-col justify-between min-h-[88px] group hover:border-status-orange transition-colors"
+                    >
+                        <div className="flex justify-between items-center gap-2">
+                            <span className="mono-label text-text-secondary group-hover:text-text-primary transition-colors">
+                                Hottest Skill
+                            </span>
+                            <span className="mono-num text-[11px] text-status-orange bg-status-orange-soft border border-status-orange-border px-1.5 py-0.5 rounded">
+                                {metrics.hottestSkillPopularity}
+                            </span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                            <span
+                                className="text-sm font-bold font-mono text-text-primary group-hover:text-status-orange truncate transition-colors"
+                                title={metrics.hottestSkillName}
+                            >
+                                {metrics.hottestSkillName}
+                            </span>
+                            <span
+                                className="material-icons-outlined text-[15px] text-status-orange shrink-0"
+                                aria-hidden="true"
+                            >
+                                local_fire_department
+                            </span>
+                        </div>
+                    </Link>
+
+                    {/* Data Source Status */}
+                    <div className="tech-card p-3.5 rounded-md flex flex-col justify-between min-h-[88px]">
+                        <div className="flex justify-between items-center gap-2">
+                            <span className="mono-label text-text-secondary">
+                                Data Source
+                            </span>
+                            <span
+                                className={
+                                    isLive
+                                        ? 'mono-label text-status-emerald bg-status-emerald-soft border border-status-emerald-border px-1.5 py-0.5 rounded'
+                                        : 'mono-label text-status-amber bg-status-amber-soft border border-status-amber-border px-1.5 py-0.5 rounded'
+                                }
+                            >
+                                {isLive ? 'LIVE FEED' : 'OFFLINE CACHE'}
+                            </span>
+                        </div>
+                        <div className="mt-2 flex items-center justify-between gap-2">
+                            <span className="text-xs font-mono text-text-secondary truncate">
+                                {isLive ? 'skills.sh synced' : 'Bundled snapshot'}
+                            </span>
+                            <span className="mono-num text-[11px] text-text-muted shrink-0">
+                                {hotSkills.length} hot
+                            </span>
+                        </div>
                     </div>
-                  ))}
-                </div>
-              </div>
+                </section>
 
-              {/* Owner Distribution */}
-              <div className="tech-card p-3 rounded-md flex flex-col min-h-0 overflow-hidden">
-                <div className="flex items-center justify-between mb-2 shrink-0">
-                  <h3 className="text-sm font-semibold">Skills by Organization</h3>
-                  <span className="font-mono text-xs text-text-secondary">TOP 6</span>
-                </div>
-
-                <div className="flex-1 flex flex-col justify-between gap-1 min-h-0 overflow-hidden">
-                  {ownerDist.map((item, i) => {
-                    const colors = [
-                      'from-purple-500 to-purple-400',
-                      'from-green-500 to-green-400',
-                      'from-orange-500 to-orange-400',
-                      'from-pink-500 to-pink-400',
-                      'from-cyan-500 to-cyan-400',
-                      'from-yellow-500 to-yellow-400',
-                    ];
-                    return (
-                      <div key={item.owner} className="group">
-                        <div className="flex items-center justify-between mb-1.5">
-                          <a
-                            href={`https://skills.sh/${item.owner}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="text-sm font-mono text-text-secondary truncate max-w-[200px] hover:text-white transition-colors"
-                          >
-                            {item.owner}
-                          </a>
-                          <span className="text-sm font-mono text-white">{item.count} skills ({item.percentage}%)</span>
+                {/* Section 2: High-Density Trending & Hot Preview Panels */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    {/* Trending Now Preview */}
+                    <section className="tech-card rounded-md overflow-hidden flex flex-col">
+                        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-chrome/50">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                    className="material-icons-outlined text-[16px] text-status-emerald shrink-0"
+                                    aria-hidden="true"
+                                >
+                                    trending_up
+                                </span>
+                                <h2 className="text-xs font-semibold text-text-primary truncate">
+                                    Trending Now
+                                </h2>
+                                <span className="mono-num text-[10px] text-status-emerald bg-status-emerald-soft border border-status-emerald-border px-1.5 py-0.2 rounded">
+                                    24h
+                                </span>
+                            </div>
+                            <Link
+                                href="/trending"
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-text-secondary hover:text-status-emerald transition-colors shrink-0"
+                            >
+                                <span>View all</span>
+                                <span className="material-icons-outlined text-[13px]" aria-hidden="true">
+                                    arrow_forward
+                                </span>
+                            </Link>
                         </div>
-                        <div className="h-2 bg-surface rounded-full overflow-hidden">
-                          <div
-                            className={`h-full bg-gradient-to-r ${colors[i % colors.length]} transition-colors rounded-full`}
-                            style={{ width: `${item.percentage}%` }}
-                          />
+
+                        <div className="divide-y divide-border/70">
+                            {trendingPreview.map((skill) => (
+                                <Link
+                                    key={formatSkillSlug(skill)}
+                                    href={getSkillHref(skill)}
+                                    className="group flex items-center gap-3 px-4 py-2 hover:bg-surface-hover/50 transition-colors"
+                                >
+                                    <span className="mono-num text-xs font-semibold text-status-emerald w-6 text-right shrink-0">
+                                        #{skill.rank}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-semibold text-text-primary group-hover:text-status-emerald truncate transition-colors">
+                                            {skill.name}
+                                        </div>
+                                        <div className="text-[11px] font-mono text-text-muted truncate">
+                                            {skill.owner}/{skill.repo}
+                                        </div>
+                                    </div>
+                                    <span className="mono-num text-xs text-text-secondary shrink-0">
+                                        {skill.downloads}
+                                    </span>
+                                    <span
+                                        className="material-icons-outlined text-[14px] text-text-muted group-hover:text-text-primary transition-colors shrink-0"
+                                        aria-hidden="true"
+                                    >
+                                        chevron_right
+                                    </span>
+                                </Link>
+                            ))}
                         </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+                    </section>
 
+                    {/* Hot Skills Preview */}
+                    <section className="tech-card rounded-md overflow-hidden flex flex-col">
+                        <div className="flex items-center justify-between gap-2 px-4 py-2.5 border-b border-border bg-chrome/50">
+                            <div className="flex items-center gap-2 min-w-0">
+                                <span
+                                    className="material-icons-outlined text-[16px] text-status-orange shrink-0"
+                                    aria-hidden="true"
+                                >
+                                    local_fire_department
+                                </span>
+                                <h2 className="text-xs font-semibold text-text-primary truncate">
+                                    Hot Skills
+                                </h2>
+                                <span className="mono-label text-status-orange bg-status-orange-soft border border-status-orange-border px-1.5 py-0.2 rounded">
+                                    HOT
+                                </span>
+                            </div>
+                            <Link
+                                href="/hot"
+                                className="inline-flex items-center gap-1 text-[11px] font-mono text-text-secondary hover:text-status-orange transition-colors shrink-0"
+                            >
+                                <span>View all</span>
+                                <span className="material-icons-outlined text-[13px]" aria-hidden="true">
+                                    arrow_forward
+                                </span>
+                            </Link>
+                        </div>
+
+                        <div className="divide-y divide-border/70">
+                            {hotPreview.map((skill) => (
+                                <Link
+                                    key={formatSkillSlug(skill)}
+                                    href={getSkillHref(skill)}
+                                    className="group flex items-center gap-3 px-4 py-2 hover:bg-surface-hover/50 transition-colors"
+                                >
+                                    <span className="mono-num text-xs font-semibold text-status-orange w-6 text-right shrink-0">
+                                        #{skill.rank}
+                                    </span>
+                                    <div className="min-w-0 flex-1">
+                                        <div className="text-xs font-semibold text-text-primary group-hover:text-status-orange truncate transition-colors">
+                                            {skill.name}
+                                        </div>
+                                        <div className="text-[11px] font-mono text-text-muted truncate">
+                                            {skill.owner}/{skill.repo}
+                                        </div>
+                                    </div>
+                                    <span className="mono-num text-xs text-text-secondary shrink-0">
+                                        {skill.downloads}
+                                    </span>
+                                    <span
+                                        className="material-icons-outlined text-[14px] text-text-muted group-hover:text-text-primary transition-colors shrink-0"
+                                        aria-hidden="true"
+                                    >
+                                        chevron_right
+                                    </span>
+                                </Link>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+
+                {/* Section 3: Top Skills Chart & Owner Distribution */}
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
+                    {/* Top Skills by Downloads */}
+                    <section className="tech-card p-4 rounded-md flex flex-col">
+                        <div className="flex items-center justify-between mb-3">
+                            <h2 className="text-xs font-semibold text-text-primary">
+                                Top Skills by Downloads
+                            </h2>
+                            <span className="mono-label text-text-muted">TOP {topSkills.length}</span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                            {topSkills.map((skill, i) => {
+                                const parsed = parseSkillSlug(skill.url);
+                                const href = parsed ? getSkillHref(parsed) : '/all';
+                                const pct = Math.max(4, Math.round((skill.downloads / maxDownloads) * 100));
+
+                                return (
+                                    <div key={`${skill.name}-${i}`} className="group">
+                                        <div className="flex items-center justify-between gap-2 mb-1">
+                                            <Link
+                                                href={href}
+                                                className="text-xs mono-num text-text-secondary truncate hover:text-accent transition-colors"
+                                                title={skill.name}
+                                            >
+                                                <span className="text-text-muted mr-1.5">
+                                                    {String(i + 1).padStart(2, '0')}
+                                                </span>
+                                                <span className="font-mono text-text-primary group-hover:text-accent transition-colors">
+                                                    {skill.name}
+                                                </span>
+                                            </Link>
+                                            <span className="text-xs mono-num text-text-secondary shrink-0">
+                                                {skill.downloadsFormatted}
+                                            </span>
+                                        </div>
+                                        <div className="h-1.5 bg-background border border-border/60 rounded-full overflow-hidden">
+                                            <div
+                                                className="h-full bg-accent group-hover:bg-accent-hover transition-colors rounded-full"
+                                                style={{ width: `${pct}%` }}
+                                            />
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    </section>
+
+                    {/* Owner Distribution */}
+                    <section className="tech-card p-4 rounded-md flex flex-col">
+                        <div className="flex items-center justify-between mb-3">
+                            <h2 className="text-xs font-semibold text-text-primary">
+                                Skills by Organization
+                            </h2>
+                            <span className="mono-label text-text-muted">TOP {ownerDist.length}</span>
+                        </div>
+
+                        <div className="space-y-2.5">
+                            {ownerDist.map((item, i) => (
+                                <div key={item.owner} className="group">
+                                    <div className="flex items-center justify-between gap-2 mb-1">
+                                        <a
+                                            href={`https://skills.sh/${item.owner}`}
+                                            target="_blank"
+                                            rel="noopener noreferrer"
+                                            className="text-xs font-mono text-text-primary truncate hover:text-accent transition-colors"
+                                        >
+                                            {item.owner}
+                                        </a>
+                                        <span className="text-xs mono-num text-text-secondary shrink-0">
+                                            {item.count} skills ({item.percentage}%)
+                                        </span>
+                                    </div>
+                                    <div className="h-1.5 bg-background border border-border/60 rounded-full overflow-hidden">
+                                        <div
+                                            className={`h-full ${OWNER_BAR_TOKENS[i % OWNER_BAR_TOKENS.length]} rounded-full`}
+                                            style={{ width: `${Math.max(4, item.percentage)}%` }}
+                                        />
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+                </div>
+
+                {/* Section 4: Category Distribution */}
+                <CategoryPieChart skillNames={skillNames} />
+
+                {/* Section 5: Quick Start CLI */}
+                <section className="border-t border-border pt-4">
+                    <h2 className="text-xs font-semibold text-text-primary mb-2.5 flex items-center gap-1.5">
+                        <span className="material-icons-outlined text-[16px] text-text-muted" aria-hidden="true">
+                            terminal
+                        </span>
+                        <span>Quick Start CLI</span>
+                    </h2>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                        <div className="tech-card rounded-md p-3">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-text-secondary text-xs font-mono">Install a skill</span>
+                                <span className="material-icons-outlined text-text-muted text-[15px]" aria-hidden="true">
+                                    download
+                                </span>
+                            </div>
+                            <code className="text-xs font-mono text-status-emerald block bg-code-bg border border-border rounded px-2.5 py-1.5 truncate">
+                                npx skills add &lt;name&gt;
+                            </code>
+                        </div>
+
+                        <div className="tech-card rounded-md p-3">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-text-secondary text-xs font-mono">Search skills</span>
+                                <span className="material-icons-outlined text-text-muted text-[15px]" aria-hidden="true">
+                                    search
+                                </span>
+                            </div>
+                            <code className="text-xs font-mono text-accent block bg-code-bg border border-border rounded px-2.5 py-1.5 truncate">
+                                npx skills search &lt;query&gt;
+                            </code>
+                        </div>
+
+                        <div className="tech-card rounded-md p-3">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-text-secondary text-xs font-mono">List installed</span>
+                                <span className="material-icons-outlined text-text-muted text-[15px]" aria-hidden="true">
+                                    list
+                                </span>
+                            </div>
+                            <code className="text-xs font-mono text-status-orange block bg-code-bg border border-border rounded px-2.5 py-1.5 truncate">
+                                npx skills list
+                            </code>
+                        </div>
+
+                        <div className="tech-card rounded-md p-3">
+                            <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-text-secondary text-xs font-mono">Update skills</span>
+                                <span className="material-icons-outlined text-text-muted text-[15px]" aria-hidden="true">
+                                    update
+                                </span>
+                            </div>
+                            <code className="text-xs font-mono text-status-amber block bg-code-bg border border-border rounded px-2.5 py-1.5 truncate">
+                                npx skills update
+                            </code>
+                        </div>
+                    </div>
+                </section>
             </div>
-
-            {/* Section: Category Distribution */}
-            <CategoryPieChart skillNames={skillNames} />
-
-            {/* Footer / Quick Start */}
-            <div className="border-t border-border pt-2 mt-auto shrink-0">
-              <h3 className="text-xs font-bold text-white mb-1.5 flex items-center gap-2">
-                <span className="material-icons-outlined text-base">terminal</span>
-                <span>Quick Start</span>
-              </h3>
-              <div className="grid grid-cols-2 lg:grid-cols-4 gap-2">
-
-                {/* Save/Add */}
-                <div className="tech-card rounded-md p-2 group hover:border-text-secondary transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-text-secondary text-xs font-mono">Install a skill</span>
-                    <span className="material-icons-outlined text-text-muted text-sm">download</span>
-                  </div>
-                  <code className="text-xs font-mono text-green-400 block bg-surface p-2 rounded">
-                    npx skills add &lt;name&gt;
-                  </code>
-                </div>
-
-                {/* Search */}
-                <div className="tech-card rounded-md p-2 group hover:border-text-secondary transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-text-secondary text-xs font-mono">Search skills</span>
-                    <span className="material-icons-outlined text-text-muted text-sm">search</span>
-                  </div>
-                  <code className="text-xs font-mono text-blue-400 block bg-surface p-2 rounded">
-                    npx skills search &lt;query&gt;
-                  </code>
-                </div>
-
-                {/* List */}
-                <div className="tech-card rounded-md p-2 group hover:border-text-secondary transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-text-secondary text-xs font-mono">List installed</span>
-                    <span className="material-icons-outlined text-text-muted text-sm">list</span>
-                  </div>
-                  <code className="text-xs font-mono text-orange-400 block bg-surface p-2 rounded">
-                    npx skills list
-                  </code>
-                </div>
-
-                {/* Update */}
-                <div className="tech-card rounded-md p-2 group hover:border-text-secondary transition-colors">
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-text-secondary text-xs font-mono">Update skills</span>
-                    <span className="material-icons-outlined text-text-muted text-sm">update</span>
-                  </div>
-                  <code className="text-xs font-mono text-purple-400 block bg-surface p-2 rounded">
-                    npx skills update
-                  </code>
-                </div>
-
-              </div>
-            </div>
-
-          </div>
-        </div>
-      </main>
-    </>
-  );
+        </main>
+    );
 }

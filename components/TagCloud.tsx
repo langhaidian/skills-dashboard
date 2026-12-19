@@ -24,14 +24,12 @@ function extractKeywords(names: string[]): Map<string, number> {
 }
 
 const TAG_COLORS = [
-    'text-blue-400 hover:text-blue-300',
-    'text-purple-400 hover:text-purple-300',
-    'text-green-400 hover:text-green-300',
-    'text-orange-400 hover:text-orange-300',
-    'text-pink-400 hover:text-pink-300',
-    'text-cyan-400 hover:text-cyan-300',
-    'text-yellow-400 hover:text-yellow-300',
-    'text-red-400 hover:text-red-300',
+    'text-accent hover:text-accent-hover',
+    'text-status-emerald',
+    'text-status-orange',
+    'text-status-amber',
+    'text-text-primary',
+    'text-text-secondary hover:text-text-primary',
 ];
 
 export function TagCloud({ skillNames }: TagCloudProps) {
@@ -50,8 +48,8 @@ export function TagCloud({ skillNames }: TagCloudProps) {
     return (
         <div className="tech-card p-4 rounded-md">
             <div className="flex items-center justify-between mb-3">
-                <h3 className="text-sm font-semibold">Skill Keywords</h3>
-                <span className="font-mono text-xs text-text-secondary">TAG CLOUD</span>
+                <h3 className="text-xs font-semibold text-text-primary">Skill Keywords</h3>
+                <span className="mono-label text-text-muted">TAG CLOUD</span>
             </div>
             <div className="flex flex-wrap gap-2 items-center justify-center py-2">
                 {tags.map(([word, count], i) => {
