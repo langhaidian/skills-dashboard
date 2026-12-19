@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import clsx from 'clsx';
 import { SKILL_CATEGORIES } from '../lib/categories';
+import { useWorkspace } from '../lib/workspace-store';
 
 export interface SidebarProps {
     collapsed: boolean;
@@ -64,6 +65,13 @@ function SidebarNavTree({
     const searchParams = useSearchParams();
     const activeCategory = pathname === '/all' ? searchParams.get('category') : null;
     const activeWorkspaceTab = pathname === '/workspace' ? searchParams.get('tab') : null;
+    const workspace = useWorkspace();
+
+    const workspaceCounts: Record<string, number> = {
+        favorites: Object.keys(workspace.favorites).length,
+        custom: workspace.customSkills.length,
+        stacks: workspace.stacks.length,
+    };
 
     const [openSections, setOpenSections] = useState({
         explorer: true,
@@ -168,6 +176,8 @@ function SidebarNavTree({
                     <div className="mt-0.5 space-y-0.5">
                         {WORKSPACE_ITEMS.map((item) => {
                             const active = isWorkspaceActive(item);
+                            const countKey = item.matchParam?.value;
+                            const count = countKey ? workspaceCounts[countKey] ?? 0 : 0;
                             return (
                                 <Link
                                     key={item.href}
@@ -194,7 +204,23 @@ function SidebarNavTree({
                                     >
                                         {item.icon}
                                     </span>
-                                    {!collapsed && <span className="truncate">{item.label}</span>}
+                                    {!collapsed && (
+                                        <>
+                                            <span className="truncate flex-1">{item.label}</span>
+                                            {count > 0 && (
+                                                <span
+                                                    className={clsx(
+                                                        'mono-num text-[10px] px-1.5 py-0.2 rounded border shrink-0',
+                                                        active
+                                                            ? 'bg-accent/15 text-accent border-accent/30'
+                                                            : 'bg-background text-text-muted border-border'
+                                                    )}
+                                                >
+                                                    {count}
+                                                </span>
+                                            )}
+                                        </>
+                                    )}
                                 </Link>
                             );
                         })}

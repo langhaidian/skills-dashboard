@@ -70,20 +70,39 @@ export function CopyCommandButton({
     );
 
     if (variant === 'terminal') {
+        const isMultiline = command.includes('\n');
         return (
             <div
                 className={clsx(
-                    'flex items-center justify-between gap-2 bg-code-bg border border-border rounded-md px-3 py-2.5',
+                    'flex justify-between gap-2 bg-code-bg border border-border rounded-md px-3 py-2.5',
+                    isMultiline ? 'items-start' : 'items-center',
                     className
                 )}
             >
-                <div className="flex items-center gap-2 min-w-0 flex-1 overflow-x-auto">
-                    <span className="text-xs font-mono text-text-muted select-none shrink-0" aria-hidden="true">
+                <div
+                    className={clsx(
+                        'flex gap-2 min-w-0 flex-1 overflow-x-auto',
+                        isMultiline ? 'items-start' : 'items-center'
+                    )}
+                >
+                    <span
+                        className={clsx(
+                            'text-xs font-mono text-text-muted select-none shrink-0',
+                            isMultiline && 'leading-relaxed'
+                        )}
+                        aria-hidden="true"
+                    >
                         $
                     </span>
-                    <code className="text-xs font-mono text-status-emerald whitespace-nowrap">
-                        {command}
-                    </code>
+                    {isMultiline ? (
+                        <pre className="text-xs font-mono text-status-emerald whitespace-pre leading-relaxed m-0">
+                            <code>{command}</code>
+                        </pre>
+                    ) : (
+                        <code className="text-xs font-mono text-status-emerald whitespace-nowrap">
+                            {command}
+                        </code>
+                    )}
                 </div>
                 <button
                     type="button"
