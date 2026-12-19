@@ -1,4 +1,4 @@
-import { getAllSkills } from '../../lib/skills';
+import { formatSkillSlug, getAllSkills } from '../../lib/skills';
 import { SkillCard } from '../../components/SkillCard';
 import Link from 'next/link';
 
@@ -10,13 +10,15 @@ export default async function AllSkillsPage({
     searchParams: Promise<{ page?: string }>;
 }) {
     const params = await searchParams;
-    const currentPage = Math.max(1, parseInt(params.page || '1', 10));
+    const parsedPage = Number.parseInt(params.page || '1', 10);
 
     const allSkills = await getAllSkills();
-    const totalPages = Math.ceil(allSkills.length / ITEMS_PER_PAGE);
+    const totalPages = Math.max(1, Math.ceil(allSkills.length / ITEMS_PER_PAGE));
+    const currentPage = Math.min(totalPages, Math.max(1, Number.isNaN(parsedPage) ? 1 : parsedPage));
 
     const startIndex = (currentPage - 1) * ITEMS_PER_PAGE;
     const endIndex = Math.min(startIndex + ITEMS_PER_PAGE, allSkills.length);
+    const displayStart = allSkills.length === 0 ? 0 : startIndex + 1;
     const skills = allSkills.slice(startIndex, endIndex);
 
     return (
@@ -31,7 +33,7 @@ export default async function AllSkillsPage({
                     </span>
                 </div>
                 <span className="font-mono text-xs text-text-secondary">
-                    {startIndex + 1}–{endIndex} of {allSkills.length} · PAGE {currentPage}/{totalPages}
+                    {displayStart}–{endIndex} of {allSkills.length} · PAGE {currentPage}/{totalPages}
                 </span>
             </header>
 
@@ -40,7 +42,7 @@ export default async function AllSkillsPage({
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 flex-1 auto-rows-fr">
                     {skills.map((skill) => (
                         <SkillCard
-                            key={`${skill.owner}-${skill.repo}-${skill.name}`}
+                            key={formatSkillSlug(skill)}
                             name={skill.name}
                             owner={skill.owner}
                             repo={skill.repo}

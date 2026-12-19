@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { createContext, useContext, useEffect, useSyncExternalStore, ReactNode } from 'react';
 
 type Theme = 'dark' | 'light';
 
@@ -14,34 +14,60 @@ const ThemeContext = createContext<ThemeContextType>({
     toggleTheme: () => { },
 });
 
+const themeListeners = new Set<() => void>();
+
+function subscribeTheme(listener: () => void): () => void {
+    themeListeners.add(listener);
+    const onStorage = (event: StorageEvent) => {
+        if (event.key === 'theme') {
+            listener();
+        }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+        themeListeners.delete(listener);
+        window.removeEventListener('storage', onStorage);
+    };
+}
+
+function getThemeSnapshot(): Theme {
+    try {
+        const stored = localStorage.getItem('theme');
+        return stored === 'light' ? 'light' : 'dark';
+    } catch {
+        return 'dark';
+    }
+}
+
+function getServerThemeSnapshot(): Theme {
+    return 'dark';
+}
+
 export function useTheme() {
     return useContext(ThemeContext);
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-    const [theme, setTheme] = useState<Theme>('dark');
-    const [mounted, setMounted] = useState(false);
+    const theme = useSyncExternalStore(
+        subscribeTheme,
+        getThemeSnapshot,
+        getServerThemeSnapshot
+    );
 
     useEffect(() => {
-        const stored = localStorage.getItem('theme') as Theme | null;
-        if (stored) {
-            setTheme(stored);
-            document.documentElement.className = stored;
-        }
-        setMounted(true);
-    }, []);
+        document.documentElement.className = theme;
+    }, [theme]);
 
     const toggleTheme = () => {
-        const next = theme === 'dark' ? 'light' : 'dark';
-        setTheme(next);
+        const next: Theme = theme === 'dark' ? 'light' : 'dark';
+        try {
+            localStorage.setItem('theme', next);
+        } catch {
+            // Ignore storage access errors in restricted environments
+        }
         document.documentElement.className = next;
-        localStorage.setItem('theme', next);
+        themeListeners.forEach((listener) => listener());
     };
-
-    // Prevent flash by not rendering until mounted
-    if (!mounted) {
-        return <>{children}</>;
-    }
 
     return (
         <ThemeContext.Provider value={{ theme, toggleTheme }}>
