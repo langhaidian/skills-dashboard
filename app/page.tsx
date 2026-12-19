@@ -1,4 +1,4 @@
-import { getSkillsMetrics, getTopSkillsForChart, getOwnerDistribution, getAllSkills } from '../lib/skills';
+import { getDashboardData } from '../lib/skills';
 import { SearchBar } from '../components/SearchBar';
 import { ThemeToggleButton } from '../components/ThemeProvider';
 import { SyncIndicator } from '../components/SyncIndicator';
@@ -6,12 +6,10 @@ import { CategoryPieChart } from '../components/CategoryPieChart';
 import Link from 'next/link';
 
 export default async function Home() {
-  const [metrics, topSkills, ownerDist, allSkills] = await Promise.all([
-    getSkillsMetrics(),
-    getTopSkillsForChart(8),
-    getOwnerDistribution(6),
-    getAllSkills()
-  ]);
+  const { metrics, topSkills, ownerDist, allSkills } = await getDashboardData({
+    topLimit: 8,
+    ownerLimit: 6,
+  });
 
   const maxDownloads = topSkills[0]?.downloads || 1;
   const syncedAt = new Date().toISOString();

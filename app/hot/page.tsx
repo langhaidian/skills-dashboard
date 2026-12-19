@@ -1,4 +1,4 @@
-import { getHotSkills } from '../../lib/skills';
+import { formatSkillSlug, getHotSkills, getSkillHref } from '../../lib/skills';
 import Link from 'next/link';
 
 export default async function HotSkillsPage() {
@@ -25,8 +25,8 @@ export default async function HotSkillsPage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                     {skills.map((skill) => (
                         <Link
-                            key={`${skill.owner}-${skill.repo}-${skill.name}`}
-                            href={`/skill/${skill.owner}/${skill.repo}/${skill.name}`}
+                            key={formatSkillSlug(skill)}
+                            href={getSkillHref(skill)}
                             className="group tech-card rounded-md p-4 hover:border-orange-500 transition-colors"
                         >
                             <div className="flex items-start justify-between">

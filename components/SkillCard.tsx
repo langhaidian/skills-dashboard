@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { getSkillHref } from '../lib/skill-slug';
 
 type SkillCardVariant = 'default' | 'trending' | 'hot';
 
@@ -37,7 +38,7 @@ export function SkillCard({ name, owner, repo, rank, downloads, variant = 'defau
 
     return (
         <Link
-            href={`/skill/${owner}/${repo}/${name}`}
+            href={getSkillHref({ owner, repo, name })}
             className={`group tech-card rounded-md p-3 ${config.hoverBorder} transition-colors`}
         >
             {/* Top: Name + Rank */}

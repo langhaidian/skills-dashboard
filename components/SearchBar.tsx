@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
+import { getSkillHref, parseSkillSlug } from '../lib/skill-slug';
 
 interface Skill {
     id: string;
@@ -26,15 +27,8 @@ function matchesCategory(skillId: string, categoryKey: string): boolean {
     return cat.keywords.some(kw => lower.includes(kw));
 }
 
-function parseSkillId(id: string): { owner: string; repo: string; name: string } | null {
-    // id format: "owner/repo/name" or "owner/repo"
-    const parts = id.split('/');
-    if (parts.length >= 3) {
-        return { owner: parts[0], repo: parts[1], name: parts.slice(2).join('/') };
-    } else if (parts.length === 2) {
-        return { owner: parts[0], repo: parts[1], name: parts[1] };
-    }
-    return null;
+function parseSearchSkillId(id: string) {
+    return parseSkillSlug(id, { allowTwoPart: true });
 }
 
 export function SearchBar() {
@@ -99,9 +93,9 @@ export function SearchBar() {
     const filteredResults = results.filter(skill => matchesCategory(skill.id, activeCategory));
 
     const handleSelect = useCallback((skillId: string) => {
-        const parsed = parseSkillId(skillId);
+        const parsed = parseSearchSkillId(skillId);
         if (parsed) {
-            router.push(`/skill/${parsed.owner}/${parsed.repo}/${parsed.name}`);
+            router.push(getSkillHref(parsed));
         } else {
             router.push(`/skill/${skillId}`);
         }
@@ -170,7 +164,7 @@ export function SearchBar() {
                             </div>
                         ) : filteredResults.length > 0 ? (
                             filteredResults.map((skill, i) => {
-                                const parsed = parseSkillId(skill.id);
+                                const parsed = parseSearchSkillId(skill.id);
                                 return (
                                     <button
                                         key={skill.id}

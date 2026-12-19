@@ -1,4 +1,4 @@
-import { getSkillDetail } from '../../../lib/skills';
+import { getSkillDetail, parseSkillSlug } from '../../../lib/skills';
 import Link from 'next/link';
 
 export default async function SkillDetailPage({
@@ -7,8 +7,9 @@ export default async function SkillDetailPage({
     params: Promise<{ slug: string[] }>;
 }) {
     const { slug } = await params;
+    const parsedSlug = parseSkillSlug(slug);
 
-    if (slug.length < 3) {
+    if (!parsedSlug) {
         return (
             <main className="flex-1 flex items-center justify-center p-8">
                 <div className="text-center">
@@ -21,8 +22,7 @@ export default async function SkillDetailPage({
         );
     }
 
-    const [owner, repo, name] = slug;
-    const skill = await getSkillDetail(owner, repo, name);
+    const skill = await getSkillDetail(parsedSlug.owner, parsedSlug.repo, parsedSlug.name);
 
     if (!skill) {
         return (

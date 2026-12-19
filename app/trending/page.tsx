@@ -1,4 +1,4 @@
-import { getTrendingSkills } from '../../lib/skills';
+import { formatSkillSlug, getSkillHref, getTrendingSkills } from '../../lib/skills';
 import Link from 'next/link';
 
 export default async function TrendingSkillsPage() {
@@ -25,8 +25,8 @@ export default async function TrendingSkillsPage() {
                 <div className="divide-y divide-border/50">
                     {skills.map((skill) => (
                         <Link
-                            key={`${skill.owner}-${skill.repo}-${skill.name}`}
-                            href={`/skill/${skill.owner}/${skill.repo}/${skill.name}`}
+                            key={formatSkillSlug(skill)}
+                            href={getSkillHref(skill)}
                             className="flex items-center gap-4 px-6 py-3 hover:bg-surface/50 transition-colors group"
                         >
                             {/* Rank */}
