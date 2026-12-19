@@ -8,8 +8,14 @@ import {
     formatSkillSlug,
     getSkillHref,
     getSkillInstallCommand,
+    normalizeSkillKey,
     parseDownloads,
 } from '../lib/skill-slug';
+import {
+    getSkillPersonalMeta,
+    toggleFavorite,
+    useWorkspace,
+} from '../lib/workspace-store';
 import {
     SKILL_CATEGORIES,
     getMatchingCategories,
@@ -89,6 +95,7 @@ export function SkillsExplorer({
     const router = useRouter();
     const searchParams = useSearchParams();
     const accent = VARIANT_ACCENT[variant];
+    const workspace = useWorkspace();
 
     const [viewMode, setViewMode] = useState<ExplorerViewMode>(defaultView);
     const [searchQuery, setSearchQuery] = useState('');
@@ -535,6 +542,10 @@ export function SkillsExplorer({
                         >
                             {filteredSkills.map((skill, index) => {
                                 const slug = formatSkillSlug(skill);
+                                const skillKey = normalizeSkillKey(skill);
+                                const isFavorited = Boolean(workspace.favorites[skillKey]);
+                                const meta = getSkillPersonalMeta(workspace, skillKey);
+                                const hasNote = meta.note.trim().length > 0;
                                 const isActive = index === clampedActiveIndex;
                                 const isInspected =
                                     splitSelectedSkill && formatSkillSlug(splitSelectedSkill) === slug;
@@ -567,7 +578,7 @@ export function SkillsExplorer({
                                             #{skill.rank}
                                         </span>
                                         <div className="min-w-0 flex-1">
-                                            <div className="flex items-center gap-2 min-w-0">
+                                            <div className="flex items-center gap-1.5 min-w-0">
                                                 <span
                                                     className={clsx(
                                                         'text-xs font-semibold text-text-primary truncate',
@@ -576,6 +587,33 @@ export function SkillsExplorer({
                                                 >
                                                     {skill.name}
                                                 </span>
+                                                {meta.status === 'installed' && (
+                                                    <span
+                                                        title="Installed"
+                                                        className="material-icons-outlined text-[13px] text-status-emerald shrink-0"
+                                                        aria-label="Installed"
+                                                    >
+                                                        check_circle
+                                                    </span>
+                                                )}
+                                                {meta.status === 'pinned' && (
+                                                    <span
+                                                        title="Pinned"
+                                                        className="material-icons-outlined text-[13px] text-accent shrink-0"
+                                                        aria-label="Pinned"
+                                                    >
+                                                        push_pin
+                                                    </span>
+                                                )}
+                                                {hasNote && (
+                                                    <span
+                                                        title="Has personal note"
+                                                        className="material-icons-outlined text-[13px] text-text-muted shrink-0"
+                                                        aria-label="Has personal note"
+                                                    >
+                                                        sticky_note_2
+                                                    </span>
+                                                )}
                                                 {categories[0] && (
                                                     <span className="hidden sm:inline-flex px-1.5 py-0.2 rounded bg-background border border-border text-[10px] font-mono text-text-muted shrink-0">
                                                         {categories[0].label}
@@ -589,6 +627,30 @@ export function SkillsExplorer({
                                         <span className="mono-num text-xs text-text-secondary shrink-0">
                                             {skill.downloads}
                                         </span>
+                                        <button
+                                            type="button"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                toggleFavorite(skill);
+                                            }}
+                                            aria-pressed={isFavorited}
+                                            aria-label={
+                                                isFavorited
+                                                    ? `Remove ${skill.name} from favorites`
+                                                    : `Add ${skill.name} to favorites`
+                                            }
+                                            title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                            className={clsx(
+                                                'inline-flex items-center justify-center p-1 rounded border transition-colors cursor-pointer shrink-0',
+                                                isFavorited
+                                                    ? 'bg-status-amber-soft border-status-amber-border text-status-amber'
+                                                    : 'bg-background/70 border-border hover:border-border-strong hover:bg-surface-hover text-text-muted hover:text-status-amber'
+                                            )}
+                                        >
+                                            <span className="material-icons-outlined text-[14px]" aria-hidden="true">
+                                                {isFavorited ? 'star' : 'star_outline'}
+                                            </span>
+                                        </button>
                                         <CopyCommandButton command={getSkillInstallCommand(skill)} />
                                     </div>
                                 );
@@ -624,6 +686,10 @@ export function SkillsExplorer({
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
                             {filteredSkills.map((skill, index) => {
                                 const slug = formatSkillSlug(skill);
+                                const skillKey = normalizeSkillKey(skill);
+                                const isFavorited = Boolean(workspace.favorites[skillKey]);
+                                const meta = getSkillPersonalMeta(workspace, skillKey);
+                                const hasNote = meta.note.trim().length > 0;
                                 const isActive = index === clampedActiveIndex;
                                 const isInspected = inspectedSlug === slug;
                                 const categories = getMatchingCategories(skill).slice(0, 2);
@@ -649,15 +715,41 @@ export function SkillsExplorer({
                                         <div>
                                             <div className="flex items-start justify-between gap-2">
                                                 <div className="min-w-0">
-                                                    <h3
-                                                        className={clsx(
-                                                            'font-semibold text-sm text-text-primary truncate transition-colors',
-                                                            accent.hoverText
+                                                    <div className="flex items-center gap-1.5 min-w-0">
+                                                        <h3
+                                                            className={clsx(
+                                                                'font-semibold text-sm text-text-primary truncate transition-colors',
+                                                                accent.hoverText
+                                                            )}
+                                                            title={skill.name}
+                                                        >
+                                                            {skill.name}
+                                                        </h3>
+                                                        {meta.status === 'installed' && (
+                                                            <span
+                                                                title="Installed"
+                                                                className="material-icons-outlined text-[13px] text-status-emerald shrink-0"
+                                                            >
+                                                                check_circle
+                                                            </span>
                                                         )}
-                                                        title={skill.name}
-                                                    >
-                                                        {skill.name}
-                                                    </h3>
+                                                        {meta.status === 'pinned' && (
+                                                            <span
+                                                                title="Pinned"
+                                                                className="material-icons-outlined text-[13px] text-accent shrink-0"
+                                                            >
+                                                                push_pin
+                                                            </span>
+                                                        )}
+                                                        {hasNote && (
+                                                            <span
+                                                                title="Has personal note"
+                                                                className="material-icons-outlined text-[13px] text-text-muted shrink-0"
+                                                            >
+                                                                sticky_note_2
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                     <p className="text-xs font-mono text-text-secondary truncate mt-0.5">
                                                         {skill.owner}/{skill.repo}
                                                     </p>
@@ -699,6 +791,30 @@ export function SkillsExplorer({
                                                 {skill.downloads}
                                             </span>
                                             <div className="flex items-center gap-1.5">
+                                                <button
+                                                    type="button"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        toggleFavorite(skill);
+                                                    }}
+                                                    aria-pressed={isFavorited}
+                                                    aria-label={
+                                                        isFavorited
+                                                            ? `Remove ${skill.name} from favorites`
+                                                            : `Add ${skill.name} to favorites`
+                                                    }
+                                                    title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                                    className={clsx(
+                                                        'inline-flex items-center justify-center p-1 rounded border transition-colors cursor-pointer shrink-0',
+                                                        isFavorited
+                                                            ? 'bg-status-amber-soft border-status-amber-border text-status-amber'
+                                                            : 'bg-background/70 border-border hover:border-border-strong hover:bg-surface-hover text-text-muted hover:text-status-amber'
+                                                    )}
+                                                >
+                                                    <span className="material-icons-outlined text-[13px]" aria-hidden="true">
+                                                        {isFavorited ? 'star' : 'star_outline'}
+                                                    </span>
+                                                </button>
                                                 <CopyCommandButton command={getSkillInstallCommand(skill)} />
                                                 <span
                                                     className="inline-flex items-center gap-0.5 text-[11px] font-mono text-text-muted group-hover:text-text-primary transition-colors"
@@ -720,7 +836,7 @@ export function SkillsExplorer({
                     /* Dense List View (IDE Table / Tree-Row Style) */
                     <div ref={listContainerRef} className="flex-1 overflow-y-auto min-h-0">
                         {/* Sticky Table Header */}
-                        <div className="sticky top-0 z-10 grid grid-cols-[48px_minmax(0,1fr)_auto] md:grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_140px_92px_96px] gap-3 items-center px-4 py-1.5 border-b border-border bg-chrome text-text-muted mono-label">
+                        <div className="sticky top-0 z-10 grid grid-cols-[48px_minmax(0,1fr)_auto] md:grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_140px_92px_118px] gap-3 items-center px-4 py-1.5 border-b border-border bg-chrome text-text-muted mono-label">
                             <span className="text-right">Rank</span>
                             <span>Skill</span>
                             <span className="hidden md:block">Repository</span>
@@ -732,6 +848,10 @@ export function SkillsExplorer({
                         <div role="listbox" aria-label="Skills table" className="divide-y divide-border/70">
                             {filteredSkills.map((skill, index) => {
                                 const slug = formatSkillSlug(skill);
+                                const skillKey = normalizeSkillKey(skill);
+                                const isFavorited = Boolean(workspace.favorites[skillKey]);
+                                const meta = getSkillPersonalMeta(workspace, skillKey);
+                                const hasNote = meta.note.trim().length > 0;
                                 const isActive = index === clampedActiveIndex;
                                 const isInspected = inspectedSlug === slug;
                                 const primaryCategory = getMatchingCategories(skill)[0];
@@ -746,7 +866,7 @@ export function SkillsExplorer({
                                         data-skill-row="true"
                                         onClick={() => handleSelectSkill(skill, index)}
                                         className={clsx(
-                                            'group grid grid-cols-[48px_minmax(0,1fr)_auto] md:grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_140px_92px_96px] gap-3 items-center px-4 py-2 cursor-pointer border-l-2 transition-colors',
+                                            'group grid grid-cols-[48px_minmax(0,1fr)_auto] md:grid-cols-[48px_minmax(0,2fr)_minmax(0,1.4fr)_140px_92px_118px] gap-3 items-center px-4 py-2 cursor-pointer border-l-2 transition-colors',
                                             isInspected
                                                 ? clsx('bg-accent-soft/70', accent.activeRowBorder)
                                                 : isActive
@@ -769,16 +889,49 @@ export function SkillsExplorer({
                                             #{skill.rank}
                                         </span>
 
-                                        {/* Skill Name (+ repo on mobile) */}
+                                        {/* Skill Name (+ status indicators + repo on mobile) */}
                                         <div className="min-w-0">
-                                            <div
-                                                className={clsx(
-                                                    'text-xs font-semibold text-text-primary truncate transition-colors',
-                                                    accent.hoverText
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <span
+                                                    className={clsx(
+                                                        'text-xs font-semibold text-text-primary truncate transition-colors',
+                                                        accent.hoverText
+                                                    )}
+                                                    title={skill.name}
+                                                >
+                                                    {skill.name}
+                                                </span>
+                                                {meta.status === 'installed' && (
+                                                    <span
+                                                        title="Installed"
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-status-emerald-soft border border-status-emerald-border text-[10px] font-mono text-status-emerald shrink-0"
+                                                    >
+                                                        <span className="material-icons-outlined text-[11px]" aria-hidden="true">
+                                                            check_circle
+                                                        </span>
+                                                        <span className="hidden xl:inline">Installed</span>
+                                                    </span>
                                                 )}
-                                                title={skill.name}
-                                            >
-                                                {skill.name}
+                                                {meta.status === 'pinned' && (
+                                                    <span
+                                                        title="Pinned"
+                                                        className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-accent-soft border border-accent/30 text-[10px] font-mono text-accent shrink-0"
+                                                    >
+                                                        <span className="material-icons-outlined text-[11px]" aria-hidden="true">
+                                                            push_pin
+                                                        </span>
+                                                        <span className="hidden xl:inline">Pinned</span>
+                                                    </span>
+                                                )}
+                                                {hasNote && (
+                                                    <span
+                                                        title="Has personal note"
+                                                        className="material-icons-outlined text-[13px] text-text-muted shrink-0"
+                                                        aria-label="Has personal note"
+                                                    >
+                                                        sticky_note_2
+                                                    </span>
+                                                )}
                                             </div>
                                             <div className="md:hidden text-[11px] font-mono text-text-secondary truncate">
                                                 {skill.owner}/{skill.repo}
@@ -811,6 +964,30 @@ export function SkillsExplorer({
 
                                         {/* Quick Actions */}
                                         <div className="flex items-center justify-end gap-1.5">
+                                            <button
+                                                type="button"
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    toggleFavorite(skill);
+                                                }}
+                                                aria-pressed={isFavorited}
+                                                aria-label={
+                                                    isFavorited
+                                                        ? `Remove ${skill.name} from favorites`
+                                                        : `Add ${skill.name} to favorites`
+                                                }
+                                                title={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                                                className={clsx(
+                                                    'inline-flex items-center justify-center p-1 rounded border transition-colors cursor-pointer',
+                                                    isFavorited
+                                                        ? 'bg-status-amber-soft border-status-amber-border text-status-amber'
+                                                        : 'bg-background/70 border-border hover:border-border-strong hover:bg-surface-hover text-text-muted hover:text-status-amber'
+                                                )}
+                                            >
+                                                <span className="material-icons-outlined text-[14px]" aria-hidden="true">
+                                                    {isFavorited ? 'star' : 'star_outline'}
+                                                </span>
+                                            </button>
                                             <CopyCommandButton command={getSkillInstallCommand(skill)} />
                                             <button
                                                 type="button"

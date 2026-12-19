@@ -11,6 +11,7 @@ import {
 } from '../lib/skill-slug';
 import { getMatchingCategories } from '../lib/categories';
 import { CopyCommandButton } from './CopyCommandButton';
+import { SkillWorkspacePanel } from './SkillWorkspacePanel';
 
 export type ExplorerVariant = 'all' | 'trending' | 'hot';
 
@@ -177,6 +178,20 @@ function InspectorBody({
                     <div className="mono-label text-text-muted mb-1.5">Install Command</div>
                     <CopyCommandButton command={installCommand} variant="terminal" />
                 </div>
+
+                {/* Personal Workspace Controls */}
+                <SkillWorkspacePanel
+                    skill={{
+                        owner: skill.owner,
+                        repo: skill.repo,
+                        name: skill.name,
+                        downloads: skill.downloads,
+                        rank: skill.rank,
+                        url: externalUrl,
+                        description: skill.description,
+                    }}
+                    variant="inspector"
+                />
 
                 {/* Metadata Key-Value Table */}
                 <div>

@@ -12,6 +12,7 @@ import { getMatchingCategories } from '../../../lib/categories';
 import { PageHeader } from '../../../components/PageHeader';
 import { EmptyState } from '../../../components/EmptyState';
 import { CopyCommandButton } from '../../../components/CopyCommandButton';
+import { SkillWorkspacePanel } from '../../../components/SkillWorkspacePanel';
 
 export default async function SkillDetailPage({
     params,
@@ -219,16 +220,17 @@ export default async function SkillDetailPage({
                             </section>
                         </div>
 
-                        {/* Right-Hand Metadata Inspector Card */}
-                        <aside className="tech-card rounded-md overflow-hidden">
-                            <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-chrome/60">
-                                <span className="material-icons-outlined text-[15px] text-text-muted" aria-hidden="true">
-                                    info
-                                </span>
-                                <h3 className="mono-label text-text-secondary">
-                                    Metadata Inspector
-                                </h3>
-                            </div>
+                        {/* Right-Hand Metadata Inspector & Personal Workspace Column */}
+                        <div className="space-y-4">
+                            <aside className="tech-card rounded-md overflow-hidden">
+                                <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-chrome/60">
+                                    <span className="material-icons-outlined text-[15px] text-text-muted" aria-hidden="true">
+                                        info
+                                    </span>
+                                    <h3 className="mono-label text-text-secondary">
+                                        Metadata Inspector
+                                    </h3>
+                                </div>
 
                             <div className="p-4 space-y-4">
                                 {catalogMatch && (
@@ -299,6 +301,20 @@ export default async function SkillDetailPage({
                                 </dl>
                             </div>
                         </aside>
+
+                            <SkillWorkspacePanel
+                                skill={{
+                                    owner: skill.owner,
+                                    repo: skill.repo,
+                                    name: skill.name,
+                                    downloads: catalogMatch?.downloads,
+                                    rank: catalogMatch?.rank,
+                                    url: skill.url,
+                                    description: skill.description,
+                                }}
+                                variant="card"
+                            />
+                        </div>
                     </div>
 
                     {/* Related Skills Section */}
