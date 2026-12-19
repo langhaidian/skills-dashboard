@@ -10,6 +10,7 @@ import {
     getSkillHref,
     getSkillExternalUrl,
     getSkillInstallCommand,
+    parseDownloads,
 } from './skill-slug';
 import {
     FALLBACK_TOTAL_SKILLS,
@@ -28,6 +29,7 @@ export {
     getSkillHref,
     getSkillExternalUrl,
     getSkillInstallCommand,
+    parseDownloads,
 };
 
 export type DataSource = 'live' | 'fallback';
@@ -259,24 +261,6 @@ export function parseSkillDetailFromHtml(html: string, slug: SkillSlug): SkillDe
         description,
         installCommand: getSkillInstallCommand(slug),
     };
-}
-
-// Helper to parse download count strings like "106.9K" to numbers
-export function parseDownloads(str: string): number {
-    if (!str || str === '?') return 0;
-    const cleaned = str.trim().toUpperCase().replace(/\+/g, '').replace(/,/g, '');
-    const match = cleaned.match(/^([\d.]+)([KMB])?$/);
-    if (!match) return Number.parseInt(cleaned, 10) || 0;
-
-    const num = Number.parseFloat(match[1]);
-    const suffix = match[2];
-
-    switch (suffix) {
-        case 'K': return num * 1000;
-        case 'M': return num * 1000000;
-        case 'B': return num * 1000000000;
-        default: return num;
-    }
 }
 
 export function findSkillBySlug(

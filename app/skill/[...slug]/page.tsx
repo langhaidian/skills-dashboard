@@ -1,7 +1,17 @@
 import Link from 'next/link';
-import { getSkillDetail, parseSkillSlug } from '../../../lib/skills';
+import {
+    findSkillBySlug,
+    formatSkillSlug,
+    getAllSkills,
+    getSkillDetail,
+    getSkillHref,
+    normalizeSkillKey,
+    parseSkillSlug,
+} from '../../../lib/skills';
+import { getMatchingCategories } from '../../../lib/categories';
 import { PageHeader } from '../../../components/PageHeader';
 import { EmptyState } from '../../../components/EmptyState';
+import { CopyCommandButton } from '../../../components/CopyCommandButton';
 
 export default async function SkillDetailPage({
     params,
@@ -34,7 +44,10 @@ export default async function SkillDetailPage({
         );
     }
 
-    const skill = await getSkillDetail(parsedSlug.owner, parsedSlug.repo, parsedSlug.name);
+    const [skill, catalogSkills] = await Promise.all([
+        getSkillDetail(parsedSlug.owner, parsedSlug.repo, parsedSlug.name),
+        getAllSkills(),
+    ]);
 
     if (!skill) {
         return (
@@ -59,6 +72,23 @@ export default async function SkillDetailPage({
         );
     }
 
+    const canonicalSlug = formatSkillSlug(skill);
+    const currentKey = normalizeSkillKey(skill);
+    const catalogMatch = findSkillBySlug(catalogSkills, skill);
+    const matchedCategories = getMatchingCategories(skill);
+
+    // Related skills: prioritize same owner/repo, then same owner, then top catalog recommendations
+    const otherSkills = catalogSkills.filter((item) => normalizeSkillKey(item) !== currentKey);
+    const sameRepoSkills = otherSkills.filter(
+        (item) => item.owner === skill.owner && item.repo === skill.repo
+    );
+    const sameOwnerSkills = otherSkills.filter(
+        (item) => item.owner === skill.owner && item.repo !== skill.repo
+    );
+    const remainingTopSkills = otherSkills.filter((item) => item.owner !== skill.owner);
+    const relatedSkills = [...sameRepoSkills, ...sameOwnerSkills, ...remainingTopSkills].slice(0, 6);
+    const hasSameOwnerRelated = sameRepoSkills.length > 0 || sameOwnerSkills.length > 0;
+
     return (
         <main className="flex-1 flex flex-col min-h-0 overflow-hidden">
             <PageHeader
@@ -67,102 +97,268 @@ export default async function SkillDetailPage({
                 iconClassName="text-accent"
                 badge={`${skill.owner}/${skill.repo}`}
                 actions={
-                    <a
-                        href={skill.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium rounded-md transition-colors shrink-0"
-                    >
-                        <span className="material-icons-outlined text-[15px]" aria-hidden="true">
-                            open_in_new
-                        </span>
-                        View on skills.sh
-                    </a>
+                    <>
+                        <Link
+                            href="/all"
+                            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-md bg-surface border border-border hover:border-border-strong hover:bg-surface-hover text-xs font-mono text-text-secondary hover:text-text-primary transition-colors shrink-0"
+                        >
+                            <span className="material-icons-outlined text-[14px]" aria-hidden="true">
+                                arrow_back
+                            </span>
+                            <span className="hidden sm:inline">All Skills</span>
+                        </Link>
+                        <a
+                            href={skill.url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-accent hover:bg-accent-hover text-accent-fg text-xs font-medium rounded-md transition-colors shrink-0"
+                        >
+                            <span>skills.sh</span>
+                            <span className="material-icons-outlined text-[14px]" aria-hidden="true">
+                                open_in_new
+                            </span>
+                        </a>
+                    </>
                 }
             />
 
-            <div className="flex-1 overflow-y-auto p-6">
-                <div className="max-w-3xl mx-auto w-full space-y-5">
-                    {/* Overview Card */}
-                    <section className="tech-card rounded-md p-5">
-                        <div className="flex items-start justify-between gap-4 mb-3">
-                            <div className="min-w-0">
-                                <h2 className="text-xl font-bold tracking-tight text-text-primary truncate">
-                                    {skill.name}
-                                </h2>
-                                <p className="text-text-secondary font-mono text-xs mt-1">
-                                    {skill.owner}/{skill.repo}
-                                </p>
-                            </div>
-                        </div>
-                        <p className="text-text-secondary text-sm leading-relaxed">
-                            {skill.description}
-                        </p>
-                    </section>
+            <div className="flex-1 overflow-y-auto p-5">
+                <div className="max-w-6xl mx-auto w-full space-y-5">
+                    {/* IDE Editor + Right-Hand Metadata Inspector Grid */}
+                    <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_320px] gap-4 items-start">
+                        {/* Main Editor / Documentation Column */}
+                        <div className="space-y-4 min-w-0">
+                            {/* Overview & Documentation Panel */}
+                            <section className="tech-card rounded-md overflow-hidden">
+                                <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-chrome/60">
+                                    <div className="flex items-center gap-2 min-w-0">
+                                        <span className="material-icons-outlined text-[15px] text-accent shrink-0" aria-hidden="true">
+                                            description
+                                        </span>
+                                        <span className="mono-label text-text-secondary truncate">
+                                            SKILL.MD · OVERVIEW
+                                        </span>
+                                    </div>
+                                    {catalogMatch && (
+                                        <span className="mono-num text-[11px] text-text-muted shrink-0">
+                                            RANK #{catalogMatch.rank}
+                                        </span>
+                                    )}
+                                </div>
 
-                    {/* Install Command */}
-                    <section className="tech-card rounded-md p-5">
-                        <h3 className="text-xs font-semibold text-text-primary mb-2.5 flex items-center gap-2">
-                            <span className="material-icons-outlined text-[16px] text-text-muted" aria-hidden="true">
-                                terminal
-                            </span>
-                            Installation
-                        </h3>
-                        <div className="bg-code-bg border border-border rounded-md px-4 py-3 overflow-x-auto">
-                            <code className="text-xs sm:text-sm font-mono text-status-emerald whitespace-nowrap">
-                                {skill.installCommand}
-                            </code>
-                        </div>
-                    </section>
+                                <div className="p-5 space-y-4">
+                                    <div>
+                                        <h2 className="text-xl font-bold tracking-tight text-text-primary break-words">
+                                            {skill.name}
+                                        </h2>
+                                        <p className="text-xs font-mono text-text-secondary mt-1 break-all">
+                                            {canonicalSlug}
+                                        </p>
+                                    </div>
 
-                    {/* Quick Metadata Grid */}
-                    <section className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div className="tech-card rounded-md p-4 text-center">
-                            <span className="material-icons-outlined text-text-muted text-[20px] mb-1.5 block" aria-hidden="true">
-                                person
-                            </span>
-                            <div className="mono-label text-text-secondary">Owner</div>
-                            <div className="font-semibold font-mono text-xs text-text-primary mt-1 truncate">
-                                {skill.owner}
-                            </div>
-                        </div>
-                        <div className="tech-card rounded-md p-4 text-center">
-                            <span className="material-icons-outlined text-text-muted text-[20px] mb-1.5 block" aria-hidden="true">
-                                folder
-                            </span>
-                            <div className="mono-label text-text-secondary">Repository</div>
-                            <div className="font-semibold font-mono text-xs text-text-primary mt-1 truncate">
-                                {skill.repo}
-                            </div>
-                        </div>
-                        <div className="tech-card rounded-md p-4 text-center">
-                            <span className="material-icons-outlined text-text-muted text-[20px] mb-1.5 block" aria-hidden="true">
-                                link
-                            </span>
-                            <div className="mono-label text-text-secondary">Source</div>
-                            <a
-                                href={`https://github.com/${skill.owner}/${skill.repo}`}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="font-semibold font-mono text-xs mt-1 text-accent hover:underline block"
-                            >
-                                GitHub
-                            </a>
-                        </div>
-                    </section>
+                                    <p className="text-sm text-text-secondary leading-relaxed">
+                                        {skill.description}
+                                    </p>
 
-                    {/* Back Link */}
-                    <div>
-                        <Link
-                            href="/all"
-                            className="inline-flex items-center gap-1.5 text-xs text-text-secondary hover:text-text-primary transition-colors font-mono"
-                        >
-                            <span className="material-icons-outlined text-[15px]" aria-hidden="true">
-                                arrow_back
-                            </span>
-                            Back to All Skills
-                        </Link>
+                                    {matchedCategories.length > 0 && (
+                                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                                            {matchedCategories.map((cat) => (
+                                                <Link
+                                                    key={cat.key}
+                                                    href={`/all?category=${cat.key}`}
+                                                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-background border border-border hover:border-border-strong text-[11px] font-mono text-text-secondary hover:text-text-primary transition-colors"
+                                                >
+                                                    <span className="material-icons-outlined text-[12px] text-text-muted" aria-hidden="true">
+                                                        {cat.icon}
+                                                    </span>
+                                                    {cat.label}
+                                                </Link>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </section>
+
+                            {/* Interactive Install Terminal Block */}
+                            <section className="tech-card rounded-md overflow-hidden">
+                                <div className="flex items-center justify-between gap-2 px-4 py-2 border-b border-border bg-chrome/60">
+                                    <div className="flex items-center gap-2">
+                                        <span className="material-icons-outlined text-[15px] text-status-emerald" aria-hidden="true">
+                                            terminal
+                                        </span>
+                                        <h3 className="mono-label text-text-secondary">
+                                            Terminal · Installation
+                                        </h3>
+                                    </div>
+                                    <span className="mono-label text-text-muted">CLI</span>
+                                </div>
+
+                                <div className="p-4 space-y-3">
+                                    <p className="text-xs text-text-secondary">
+                                        Run the command below in your project root to install this skill into your agent environment:
+                                    </p>
+                                    <CopyCommandButton
+                                        command={skill.installCommand}
+                                        variant="terminal"
+                                    />
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                                        <div className="bg-background/60 border border-border rounded px-3 py-2">
+                                            <div className="mono-label text-text-muted mb-1">Verify Installed</div>
+                                            <code className="text-xs font-mono text-text-secondary">
+                                                npx skills list
+                                            </code>
+                                        </div>
+                                        <div className="bg-background/60 border border-border rounded px-3 py-2">
+                                            <div className="mono-label text-text-muted mb-1">Keep Updated</div>
+                                            <code className="text-xs font-mono text-text-secondary">
+                                                npx skills update
+                                            </code>
+                                        </div>
+                                    </div>
+                                </div>
+                            </section>
+                        </div>
+
+                        {/* Right-Hand Metadata Inspector Card */}
+                        <aside className="tech-card rounded-md overflow-hidden">
+                            <div className="flex items-center gap-2 px-4 py-2 border-b border-border bg-chrome/60">
+                                <span className="material-icons-outlined text-[15px] text-text-muted" aria-hidden="true">
+                                    info
+                                </span>
+                                <h3 className="mono-label text-text-secondary">
+                                    Metadata Inspector
+                                </h3>
+                            </div>
+
+                            <div className="p-4 space-y-4">
+                                {catalogMatch && (
+                                    <div className="grid grid-cols-2 gap-2">
+                                        <div className="bg-background border border-border rounded-md px-3 py-2">
+                                            <div className="mono-label text-text-muted">Rank</div>
+                                            <div className="text-sm font-semibold mono-num text-accent mt-0.5">
+                                                #{catalogMatch.rank}
+                                            </div>
+                                        </div>
+                                        <div className="bg-background border border-border rounded-md px-3 py-2">
+                                            <div className="mono-label text-text-muted">Downloads</div>
+                                            <div className="text-sm font-semibold mono-num text-text-primary mt-0.5">
+                                                {catalogMatch.downloads}
+                                            </div>
+                                        </div>
+                                    </div>
+                                )}
+
+                                <dl className="divide-y divide-border border border-border rounded-md bg-background/60 text-xs">
+                                    <div className="px-3 py-2.5">
+                                        <dt className="mono-label text-text-muted">Owner</dt>
+                                        <dd className="font-mono text-text-primary mt-0.5 break-all">
+                                            {skill.owner}
+                                        </dd>
+                                    </div>
+                                    <div className="px-3 py-2.5">
+                                        <dt className="mono-label text-text-muted">Repository</dt>
+                                        <dd className="font-mono text-text-primary mt-0.5 break-all">
+                                            {skill.repo}
+                                        </dd>
+                                    </div>
+                                    <div className="px-3 py-2.5">
+                                        <dt className="mono-label text-text-muted">Canonical Slug</dt>
+                                        <dd className="font-mono text-text-secondary mt-0.5 break-all">
+                                            {canonicalSlug}
+                                        </dd>
+                                    </div>
+                                    <div className="px-3 py-2.5">
+                                        <dt className="mono-label text-text-muted">Source URL</dt>
+                                        <dd className="mt-1 space-y-1.5">
+                                            <a
+                                                href={skill.url}
+                                                target="_blank"
+                                                rel="noopener noreferrer"
+                                                className="inline-flex items-center gap-1 font-mono text-accent hover:underline break-all"
+                                            >
+                                                <span>skills.sh/{canonicalSlug}</span>
+                                                <span className="material-icons-outlined text-[13px] shrink-0" aria-hidden="true">
+                                                    open_in_new
+                                                </span>
+                                            </a>
+                                            <div>
+                                                <a
+                                                    href={`https://github.com/${skill.owner}/${skill.repo}`}
+                                                    target="_blank"
+                                                    rel="noopener noreferrer"
+                                                    className="inline-flex items-center gap-1 font-mono text-text-secondary hover:text-text-primary hover:underline break-all"
+                                                >
+                                                    <span>github.com/{skill.owner}/{skill.repo}</span>
+                                                    <span className="material-icons-outlined text-[13px] shrink-0" aria-hidden="true">
+                                                        open_in_new
+                                                    </span>
+                                                </a>
+                                            </div>
+                                        </dd>
+                                    </div>
+                                </dl>
+                            </div>
+                        </aside>
                     </div>
+
+                    {/* Related Skills Section */}
+                    {relatedSkills.length > 0 && (
+                        <section className="space-y-3 pt-2 border-t border-border">
+                            <div className="flex items-center justify-between gap-2">
+                                <div className="flex items-center gap-2">
+                                    <span className="material-icons-outlined text-[16px] text-text-muted" aria-hidden="true">
+                                        hub
+                                    </span>
+                                    <h3 className="text-xs font-semibold text-text-primary">
+                                        {hasSameOwnerRelated
+                                            ? `Related Skills & More from ${skill.owner}`
+                                            : 'Recommended from Catalog'}
+                                    </h3>
+                                </div>
+                                <Link
+                                    href="/all"
+                                    className="text-xs font-mono text-text-secondary hover:text-accent transition-colors"
+                                >
+                                    Browse catalog →
+                                </Link>
+                            </div>
+
+                            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                                {relatedSkills.map((related) => (
+                                    <Link
+                                        key={formatSkillSlug(related)}
+                                        href={getSkillHref(related)}
+                                        className="group tech-card rounded-md p-3.5 flex flex-col justify-between hover:border-accent hover:bg-surface-hover/40 transition-colors"
+                                    >
+                                        <div className="flex items-start justify-between gap-2">
+                                            <div className="min-w-0">
+                                                <div className="text-xs font-semibold text-text-primary group-hover:text-accent truncate transition-colors">
+                                                    {related.name}
+                                                </div>
+                                                <div className="text-[11px] font-mono text-text-secondary truncate mt-0.5">
+                                                    {related.owner}/{related.repo}
+                                                </div>
+                                            </div>
+                                            <span className="mono-num text-[11px] text-text-muted shrink-0">
+                                                #{related.rank}
+                                            </span>
+                                        </div>
+                                        <div className="flex items-center justify-between mt-3 pt-2 border-t border-border/60">
+                                            <span className="mono-num text-xs text-text-secondary flex items-center gap-1">
+                                                <span className="material-icons-outlined text-[13px] text-text-muted" aria-hidden="true">
+                                                    download
+                                                </span>
+                                                {related.downloads}
+                                            </span>
+                                            <span className="text-[11px] font-mono text-text-muted group-hover:text-accent transition-colors">
+                                                Open →
+                                            </span>
+                                        </div>
+                                    </Link>
+                                ))}
+                            </div>
+                        </section>
+                    )}
                 </div>
             </div>
         </main>
